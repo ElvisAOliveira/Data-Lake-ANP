@@ -8,7 +8,7 @@ e infraestrutura logística.
   B) Principais parceiros comerciais por produto
   C) Mix de derivados por refinaria — análise de complexidade
   D) Tendência de importação de derivados vs. capacidade de refino
-  E) Variação sazonal de movimentação de combustíveis
+  E) Sazonalidade de vendas por produto (DS17 — não DS18)
   F) Proxy de margem de refino (crack spread doméstico)
 """
 
@@ -146,7 +146,9 @@ except Exception as e:
 
 # ─── E. Sazonalidade de vendas e distribuição ─────────────────────────────────
 print("\n" + "=" * 65)
-print("E) Sazonalidade de vendas por produto e correlação regional")
+print("E) Sazonalidade de vendas por produto (DS17)")
+print("   Nota: DS18 (movimentação) NÃO é demanda — tem dupla contagem.")
+print("   Use DS17 (vendas) para análises de consumo e market share.")
 print("=" * 65)
 
 try:

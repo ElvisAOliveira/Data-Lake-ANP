@@ -136,16 +136,19 @@ try:
     if prod_poco.empty:
         raise ValueError("DS14 (produção por poço) não disponível")
 
-    # Agregar por campo
+    # Agregar por campo + resamplar para trimestre
+    # DS14 2021+: snapshots trimestrais (mesmo valor repetido 3 meses) →
+    # resamplar para QE elimina o viés antes de qualquer fitting.
     campo_ts = (
         prod_poco.groupby(["data", "campo"])["oleo_bbl_d"]
         .mean().unstack("campo").fillna(0)
+        .resample("QE").mean()
     )
 
-    # Selecionar campos com produção contínua (ao menos 60 meses)
-    campos_validos = campo_ts.columns[campo_ts.gt(0).sum() >= 60]
+    # Selecionar campos com produção contínua (ao menos 20 trimestres ≈ 5 anos)
+    campos_validos = campo_ts.columns[campo_ts.gt(0).sum() >= 20]
     if len(campos_validos) == 0:
-        raise ValueError("Nenhum campo com ≥ 60 meses de produção")
+        raise ValueError("Nenhum campo com ≥ 20 trimestres de produção")
 
     campo_ts = campo_ts[campos_validos]
     print(f"Campos com produção contínua ≥ 60 meses: {len(campos_validos)}")
@@ -208,11 +211,13 @@ try:
                 maxfev=5000
             )
             q0, D = popt
-            taxa_anual = (1 - np.exp(-D * 12)) * 100
+            # D é por trimestre (série resampleada para QE) → 4 trimestres/ano
+            taxa_anual = (1 - np.exp(-D * 4)) * 100
             print(f"Declínio exponencial (scipy) — campo '{maior_campo}':")
             print(f"  q0 = {q0:,.0f} bbl/dia")
+            print(f"  D  = {D:.5f}/trimestre (série QE)")
             print(f"  Taxa de declínio anual = {taxa_anual:.1f}%")
-            print(f"  Meia-vida de produção = {np.log(2)/D/12:.1f} anos")
+            print(f"  Meia-vida de produção = {np.log(2)/D/4:.1f} anos")
         except Exception:
             print("Fit exponencial não convergiu.")
 

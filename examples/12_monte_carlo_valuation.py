@@ -5,7 +5,7 @@ Integra curvas de declínio calibradas, royalties históricos e simulação
 de preço do Brent com choques correlacionados para gerar distribuições
 de valor usáveis em apresentações de M&A, IBO e licitações de blocos.
 
-  A) Calibração — q0, D, royalty yield histórico (DS14 + DS32)
+  A) Calibração — q0, D (DS14 resampleado para QE), royalty yield médio (DS32)
   B) Modelo estocástico — produção, Brent e FX correlacionados (Cholesky)
   C) Simulação Monte Carlo — 50.000 cenários, 5 anos mensais
   D) Distribuições de valor — P5/P25/P50/P75/P95
@@ -52,42 +52,53 @@ print("A) Calibração de parâmetros (DS14 + DS32 ou valores de referência)")
 print("=" * 65)
 
 q0_cal = 50_000.0   # bbl/d — default
-D_cal  = 0.012      # /mês  — default (~13% a.a.)
+D_cal  = 0.036      # /trimestre — default (~13% a.a. com 4 tri/ano)
 ry_cal = 0.20       # 20% royalty yield como padrão
 
 try:
     raw = lake.producao.por_poco(start="2018-01", end="2022-12")
     if not raw.empty and "oleo_bbl_d" in raw.columns:
+        # DS14 2021+: snapshots trimestrais → resamplar para QE antes do fitting.
+        # D retornado será por trimestre; taxa anual = 1 − exp(−D × 4).
         prod_agg = (
             raw[raw["oleo_bbl_d"] > 0]
             .groupby("data")["oleo_bbl_d"].sum()
+            .resample("QE").mean()
+            .dropna()
             .reset_index()
         )
         params = decline_fit(prod_agg, volume_col="oleo_bbl_d")
         if params:
             q0_cal = float(params["q0"])
             D_cal  = float(params["D"])
-            print(f"Declínio calibrado: q0={q0_cal:,.0f} bbl/d | D={D_cal:.5f}/mês | {params['taxa_anual_pct']:.1f}%/a.a.")
+            taxa_anual = (1 - np.exp(-D_cal * 4)) * 100
+            print(f"Declínio calibrado: q0={q0_cal:,.0f} bbl/d | D={D_cal:.5f}/tri | {taxa_anual:.1f}%/a.a.")
         else:
             print("Fit de declínio não convergiu — usando valores de referência")
 except Exception:
     print("DS14 indisponível — usando valores de referência")
 
 try:
+    # DS32 royalties() agrega por ENTE FEDERATIVO (União/estados/municípios),
+    # NÃO por campo ou produtor. O yield calculado aqui é a taxa efetiva média
+    # nacional (royalties pagos / produção nacional) — adequado para calibrar
+    # a alíquota de royalties do modelo agregado, mas não é campo-específico.
+    # Para royalty yield por campo use participacao_especial(fonte="campos").
     roy_df = lake.participacoes.royalties(start="2018-01")
     prod_df = lake.producao.get(produto="petroleo", start="2018-01")
     if not roy_df.empty and not prod_df.empty:
         df_ry = royalty_yield(roy_df, prod_df, brent_usd=BRENT_BASE)
         if not df_ry.empty and "yield_pct" in df_ry.columns:
             ry_cal = float(df_ry["yield_pct"].mean()) / 100
-            print(f"Royalty yield calibrado: {ry_cal:.1%}/ano")
+            print(f"Royalty yield médio nacional calibrado: {ry_cal:.1%}/ano (por ente federativo)")
 except Exception:
     print("DS32 indisponível — royalty yield = referência (15%)")
     ry_cal = ROYALTY_RATE
 
 print(f"\nParâmetros calibrados:")
 print(f"  q0 = {q0_cal:>12,.0f} bbl/d")
-print(f"  D  = {D_cal:>12.5f} /mês  ({(1-np.exp(-D_cal*12))*100:.1f}% a.a.)")
+# D é por trimestre → taxa anual = 1 − exp(−D × 4)
+print(f"  D  = {D_cal:>12.5f} /tri   ({(1-np.exp(-D_cal*4))*100:.1f}% a.a.)")
 print(f"  Royalty yield = {ry_cal:.1%}")
 print(f"  OPEX = USD {OPEX_USD_BBL:.1f}/bbl | Horizonte = {N_ANOS} anos")
 

@@ -274,25 +274,28 @@ cresc = lake.biocombustiveis.crescimento_anual()
 
 ### `lake.participacoes` — DS32 · Royalties e Participação Especial
 
+> **⚠ Granularidade:** `royalties()` é publicado por **ente federativo** (União, estados, municípios),
+> **não por campo produtor**. Para análise no nível de campo, use `participacao_especial()`. Ver T1.
+
 ```python
-# royalties distribuídos por campo/estado/município
+# royalties distribuídos por ente federativo (União, estados ou municípios)
+# NÃO é granular por campo — a coluna "campo" quando presente indica origem geográfica
+# agregada, não receita individual de campo. Use PE para análise por campo.
 df = lake.participacoes.royalties(
     ente="estados",     # "uniao"|"estados"|"municipios"|None (todos)
     uf="RJ",
     start="2020-01",
 )
-# colunas: ano, mes, data, campo, operador, bacia, uf, municipio, valor_rs, ente
-
-# ranking dos campos que mais pagam royalties
-ranking = lake.participacoes.ranking_campos(top_n=20, ano=2023)
-# colunas: campo, operador, bacia, valor_total_rs, rank
+# colunas: ano, mes, data, operador, bacia, uf, municipio, valor_rs, ente
 
 # distribuição entre entes federativos
 distrib = lake.participacoes.distribuicao_entes(ano=2023)
 # colunas: ente, valor_total_rs, share_pct
 
-# participação especial (campos de alta produção)
+# participação especial — ESTA é a fonte com granularidade por campo
 pe = lake.participacoes.participacao_especial(fonte="campos", start="2022-01")
+# colunas: ano, mes, data, campo, operador, bacia, valor_rs
+# Use PE para royalty yield por campo, screening fiscal e valuation de blocos.
 
 # preços de referência usados no cálculo
 precos_ref = lake.participacoes.precos_referencia(produto="petroleo")
@@ -453,6 +456,8 @@ df = lake.logistica.terminais(uf="RJ", produto="ÓLEO DIESEL")
 # colunas: empresa, terminal, uf, produto, capacidade_m3
 
 # movimentação de derivados por duto/modal (DS18)
+# ⚠ DS18 é fluxo LOGÍSTICO com dupla contagem — NÃO use como proxy de demanda.
+# Para demanda, use lake.vendas.get(). DS18 serve para análise O-D e modal share.
 df = lake.logistica.movimentacao(produto="GASOLINA A", start="2023-01")
 # colunas: data, uf, produto, modal, volume_m3
 
@@ -460,8 +465,12 @@ df = lake.logistica.movimentacao(produto="GASOLINA A", start="2023-01")
 df = lake.logistica.aquaviario(start="2023-01", operacao="Recebimento")
 # colunas: data, terminal, produto, operacao, volume_m3
 
-# dias de cobertura de estoque por UF (DS06 × DS18)
-cob = lake.logistica.days_of_cover(produto="ÓLEO DIESEL")
+# dias de cobertura de estoque por UF — com filtro de segmento recomendado
+# Sem filtro: inclui usinas de etanol, refinarias e polos de gás (superestimado)
+cob = lake.logistica.days_of_cover(
+    produto="ÓLEO DIESEL",
+    segmentos_distribuicao=["TERMINAL", "BASE DE DISTRIBUIÇÃO", "BASES DO RAMO"],
+)
 # colunas: uf, capacidade_m3, mov_mensal_m3, days_of_cover (menor = maior risco)
 
 # ranking de terminais portuários por volume (DS19)
@@ -648,14 +657,21 @@ elast = demand_elasticity(
 
 ```python
 # Ajuste de curva de Arps (exponencial ou hiperbólica)
+# ⚠ DS14 2021+: snapshots trimestrais. OBRIGATÓRIO resamplar para trimestral
+# antes de decline_fit(). Dados mensais de 2021+ têm valores repetidos por 3
+# meses — aplicar Arps sem resampling gera taxa de declínio ~3× subestimada.
 df_campo = lake.producao.por_poco(bacia="Campos", start="2015-01")
-params = decline_fit(
-    df_campo[df_campo["campo"] == "ALBACORA"].copy(),
-    volume_col="oleo_bbl_d",
-    method="exponential",   # ou "hyperbolic"
-)
+df_albacora = df_campo[df_campo["campo"] == "ALBACORA"].copy()
+
+# Resamplar para trimestral (corrige viés de snapshot para dados 2021+)
+df_albacora["trim"] = df_albacora["data"].dt.to_period("Q")
+df_trim = df_albacora.groupby("trim")["oleo_bbl_d"].mean().reset_index()
+df_trim.columns = ["periodo", "oleo_bbl_d"]
+
+params = decline_fit(df_trim, volume_col="oleo_bbl_d", method="exponential")
 # → {'q0': 48234, 'D': 0.01203, 'r2': 0.987,
 #    'taxa_anual_pct': 13.5, 't_half_anos': 4.8}
+# Nota: D aqui é por trimestre; taxa_anual = 1 - exp(-D*4)
 
 # PV10 — valor presente a 10% de desconto
 valor = pv10(
@@ -672,16 +688,18 @@ valor = pv10(
 ### Fiscalidade
 
 ```python
-# Royalty yield = royalties / receita bruta (equivalente a dividend yield)
+# Royalty yield NACIONAL (por ente) = royalties agregados / produção nacional
+# NÃO é por campo individual. Resultado = taxa média ponderada do setor.
+# Para yield por campo: substitua royalties() por participacao_especial(fonte="campos").
 df_yield = royalty_yield(
-    lake.participacoes.royalties(start="2018-01"),
+    lake.participacoes.royalties(start="2018-01"),   # por ente, agregado nacional
     lake.producao.get(produto="petroleo", start="2018-01"),
     brent_usd=75,
 )
 # → colunas: periodo, producao_bbl, royalties_rs,
 #             receita_bruta_usd, royalty_usd_bbl, yield_pct
 
-# Breakeven fiscal: Brent abaixo do qual produtor não cobre OPEX + royalties
+# Breakeven fiscal NACIONAL — mesma ressalva: royalties() é por ente, não por campo
 df_be = fiscal_breakeven(
     lake.participacoes.royalties(start="2018-01"),
     lake.producao.get(produto="petroleo", start="2018-01"),
@@ -1119,11 +1137,13 @@ def base100(series: pd.Series) -> pd.Series:
 
 ---
 
-### 2. Royalty yield por campo — insumo para valuation de blocos E&P
+### 2. Royalty yield por estado — taxa efetiva histórica (proxy fiscal)
 
 ```python
-# Estimativa de geração de caixa histórica de royalties por campo
-# Proxy para calibrar bônus de assinatura em rodadas de licitação
+# Taxa efetiva de royalties por estado: royalties arrecadados / produção
+# Proxy para calibrar alíquota implícita e stress test fiscal de portfólios.
+# NOTA: royalties() é por ente federativo, não por campo individual.
+# Para análise por campo específico, use participacao_especial(fonte="campos").
 
 roy = lake.participacoes.royalties(uf="RJ", start="2018-01")
 prod = lake.producao.get(produto="petroleo", uf="RJ", start="2018-01")
@@ -1135,6 +1155,8 @@ merged = pd.concat([prod_anual, roy_anual], axis=1).dropna()
 merged["royalty_por_m3"]  = merged["royalties_rs"] / merged["vol_m3"]
 merged["royalty_por_bbl"] = merged["royalty_por_m3"] * 6.2898  # 1 m³ ≈ 6.29 bbl
 print(merged.tail(5))
+# Resultado: taxa efetiva implícita do estado — útil como benchmark de alíquota
+# em projeções de cash flow, mas não substitui análise campo-a-campo via PE.
 ```
 
 ---
@@ -1193,11 +1215,14 @@ hhi = float((shares ** 2).sum())
 print(f"HHI (2024): {hhi:.0f}")
 
 # Série histórica do HHI — revela consolidação ou entrada de novos operadores
+# Nota: 2021+ tem snapshots trimestrais repetidos mensalmente; médias anuais
+# são corretas mesmo assim, mas pesos mensais são artificialmente iguais por trimestre.
 hhi_hist = {}
 for ano in range(2010, 2025):
     df = lake.producao.por_poco(start=f"{ano}-01", end=f"{ano}-12")
     if df.empty: continue
-    s = df.groupby("operador")["oleo_bbl_d"].sum()
+    # 2021+: desduplicar via média anual por operador evita viés de snapshot
+    s = df.groupby("operador")["oleo_bbl_d"].mean()
     hhi_hist[ano] = float(((s / s.sum() * 100) ** 2).sum())
 
 pd.Series(hhi_hist, name="HHI").plot(title="Concentração do mercado de E&P (HHI)")
@@ -1213,23 +1238,36 @@ pd.Series(hhi_hist, name="HHI").plot(title="Concentração do mercado de E&P (HH
 import numpy as np
 from scipy.optimize import curve_fit
 
+# ⚠ DS14 2021+: snapshots TRIMESTRAIS repetidos por 3 meses.
+# Ajustar Arps com step=1 mês sobre esses dados gera taxa de declínio ~3× menor.
+# OBRIGATÓRIO: resamplar para trimestral antes de qualquer ajuste de curva.
 prod = lake.producao.por_poco(bacia="Campos", start="2015-01")
+
 campo_ts = (
     prod.groupby(["data", "campo"])["oleo_bbl_d"]
     .mean().reset_index().sort_values("data")
 )
 
+# Para dados que incluem 2021+: resamplar para frequência trimestral
+campo_ts["trim"] = campo_ts["data"].dt.to_period("Q")
+campo_ts_q = (
+    campo_ts.groupby(["trim", "campo"])["oleo_bbl_d"]
+    .mean().reset_index()
+)
+
 def declinio_exp(t, q0, D):
     return q0 * np.exp(-D * t)
 
-# Ajuste para o campo de Roncador como exemplo
-campo_x = campo_ts[campo_ts["campo"] == "RONCADOR"]["oleo_bbl_d"].values
+# Ajuste para o campo de Roncador como exemplo (usando série trimestral)
+campo_x = campo_ts_q[campo_ts_q["campo"] == "RONCADOR"]["oleo_bbl_d"].values
 t = np.arange(len(campo_x))
 
 popt, _ = curve_fit(declinio_exp, t, campo_x, p0=[campo_x.max(), 0.01], maxfev=5000)
 q0, D = popt
-taxa_anual = 1 - np.exp(-D * 12)  # meses → ano
+# step=1 trimestre → taxa anual: 1 - exp(-D*4)
+taxa_anual = 1 - np.exp(-D * 4)
 print(f"q0 = {q0:,.0f} bbl/d | Taxa de declínio anual = {taxa_anual:.1%}")
+# Para série pré-2021 (passo mensal): taxa_anual = 1 - exp(-D * 12)
 ```
 
 ---
@@ -1237,20 +1275,35 @@ print(f"q0 = {q0:,.0f} bbl/d | Taxa de declínio anual = {taxa_anual:.1%}")
 ### 7. Screening de rodadas — atratividade fiscal por bacia
 
 ```python
-# Estimar geração esperada de royalties por bacia com base no histórico
+# Estimar geração esperada de participações governamentais por bacia
 # Útil para calibrar bônus de assinatura em novas rodadas
-roy = lake.participacoes.royalties(start="2015-01")
-concession = lake.ep.concessionarios()
+#
+# IMPORTANTE: royalties() é por ente federativo, sem granularidade de campo.
+# Para análise por bacia, use Participação Especial (PE), que tem campo e bacia.
 
-# Juntar campo → bacia
-roy_bacia = (
-    roy.merge(concession[["campo", "bacia"]].drop_duplicates(), on="campo", how="left")
-    .groupby("bacia")["valor_rs"]
+pe = lake.participacoes.participacao_especial(fonte="campos", start="2015-01")
+# pe tem colunas: campo, bacia, operador, valor_rs
+
+pe_bacia = (
+    pe.groupby("bacia")["valor_rs"]
     .sum()
     .sort_values(ascending=False)
 )
-print("Royalties históricos por bacia (R$):")
-print(roy_bacia.head(10))
+print("Participação Especial histórica por bacia (R$):")
+print(pe_bacia.head(10))
+
+# Para completar com royalties por bacia (dado que royalties() não tem campo),
+# usar produção por bacia como proxy de distribuição:
+prod_bacia = (
+    lake.producao.por_poco(start="2015-01")
+    .groupby("bacia")["oleo_bbl_d"].mean()
+    .rename("producao_media_bbl_d")
+)
+roy_total = lake.participacoes.royalties(start="2015-01")["valor_rs"].sum()
+# Distribuir royalties proporcionalmente à produção por bacia (aproximação)
+dist = prod_bacia / prod_bacia.sum() * roy_total
+print("\nRoyalties estimados por bacia (proxy via produção):")
+print(dist.sort_values(ascending=False).head(10))
 ```
 
 ---
@@ -1331,21 +1384,27 @@ df_prod = read_anp_csv("data/02_producao_logistica/22_comercializacao_gas_natura
 ### 12. Análise do ciclo de vida de contratos E&P
 
 ```python
-# Rastrear um bloco desde a licitação até os royalties gerados:
+# Rastrear um bloco desde a licitação até as participações governamentais geradas:
 # DS29 (rodada/bônus) → DS28 (concessionários) → DS24 (fase exploração)
-#   → DS25 (desenvolvimento) → DS14 (produção) → DS32 (royalties)
+#   → DS25 (desenvolvimento) → DS14 (produção) → DS32 (PE por campo)
 
 rodadas = lake.ep.rodadas(apenas_vencedoras=True)
 concession = lake.ep.concessionarios()
 
 # Calcular ROI implícito de blocos históricos
-# (royalties acumulados DS32) / (bônus pago DS29 + CAPEX previsto DS26)
-roy_acum = lake.participacoes.royalties(start="2010-01").groupby("campo")["valor_rs"].sum()
+# (PE acumulada DS32) / (bônus pago DS29 + CAPEX previsto DS26)
+#
+# ATENÇÃO: use participacao_especial(fonte="campos"), NÃO royalties().
+# royalties() é por ente federativo e NÃO tem granularidade confiável por campo.
+pe_acum = (
+    lake.participacoes.participacao_especial(fonte="campos", start="2010-01")
+    .groupby("campo")["valor_rs"].sum()
+)
 bonus_blocos = rodadas.groupby("bloco")["bonus_rs"].sum() if "bonus_rs" in rodadas.columns else None
 capex_prev = lake.ep.previsao_investimentos()  # DS26
 
 # Note: ROI real exige CAPEX realizado (não disponível publicamente)
-# Esta análise dá o "revenue multiple" (royalties/bônus) como proxy
+# Esta análise dá o "revenue multiple" (PE/bônus) como proxy de retorno fiscal
 ```
 
 ---
@@ -1375,23 +1434,27 @@ pmqc = lake.pmqc.get(produto="GASOLINA C", start="2023-01")
 ### 14. Logística de abastecimento — gargalos e capacidade
 
 ```python
-# DS06 (tancagem) × DS07 (capacidade de terminais) × DS18 (movimentação)
+# DS06 (tancagem) × DS07 (capacidade de terminais) × DS17 (vendas/demanda)
 # Identificar UFs com baixa relação capacidade/fluxo (risco de desabastecimento)
-from anp_lake.utils.io import read_anp_csv
+#
+# USE DS17 (vendas) como denominador do days-of-cover, NÃO DS18.
+# DS18 registra fluxo logístico com dupla contagem — o mesmo volume aparece
+# várias vezes ao transitar por terminais intermediários.
 
-# Tancagem por UF (DS06 — arquivos mensais)
-import glob, pandas as pd
-tancagem_files = glob.glob("data/01_precos_abastecimento/06_tancagem_abastecimento_nacional/*.csv")
-if tancagem_files:
-    df_tanc = pd.concat([read_anp_csv(f) for f in tancagem_files[-6:]])
-    tanc_uf = df_tanc.groupby("UF")["Capacidade Total (m³)"].sum().sort_values(ascending=False)
+# Método recomendado via SDK (filtra segmento para excluir usinas e refinarias)
+doc = lake.logistica.days_of_cover(
+    produto="ÓLEO DIESEL",
+    segmentos_distribuicao=["TERMINAL", "BASE DE DISTRIBUIÇÃO", "BASES DO RAMO"],
+)
+# colunas: uf, capacidade_m3, mov_mensal_m3, days_of_cover
+# Aviso: PR/GO/MT podem apresentar valores elevados mesmo com filtro,
+# pois ainda incluem capacidade de refinarias locais.
 
-# Capacidade de terminais (DS07 — snapshot atual)
-terminais = read_anp_csv("data/01_precos_abastecimento/07_capacidade_armazenagem_terminais/capacidade-armazenagem-terminais.csv")
-
-# Cruzar com vendas (DS17) para calcular days-of-cover por UF:
-# days_cover = capacidade_tancagem / (vendas_mensais / 30)
-vendas_uf = lake.vendas.get(produto="ÓLEO DIESEL", start="2024-01").groupby("uf")["vendas_m3"].mean()
+# Alternativa manual com DS17 como denominador (mais preciso para varejo):
+tanc = lake.logistica.tancagem()
+tanc_uf = tanc.groupby("uf")["capacidade_m3"].sum()
+vendas_uf = lake.vendas.get(produto="ÓLEO DIESEL", start="2024-01").groupby("uf")["volume_m3"].mean()
+doc_manual = (tanc_uf / vendas_uf * 30).rename("days_of_cover_varejo").sort_values()
 ```
 
 ---

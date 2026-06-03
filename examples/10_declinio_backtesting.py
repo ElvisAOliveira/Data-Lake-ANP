@@ -9,8 +9,15 @@ due diligence ou nota de valuation de blocos E&P.
   B) Fitting — exponencial vs. hiperbólico (AIC, R², MAPE)
   C) Bootstrap — IC 90% para q0 e D (N=500 reamostras)
   D) Backtesting rolling-origin — tabela por fold (MAE, MAPE, RMSE, R², Dir%)
-  E) Degradação por horizonte — como a acurácia cai de h=1 a h=12 meses
+  E) Degradação por horizonte — como a acurácia cai de h=1 a h=8 trimestres
   F) PV10 com incerteza — P10/P50/P90 × três cenários de Brent
+
+NOTA DE DADOS:
+  DS14 2021+: snapshots trimestrais — o mesmo valor bbl/d é repetido nos 3
+  meses do trimestre. Fitar Arps com step mensal produz D ≈ 3× subestimado
+  e taxa_anual ≈ 3× baixa. Resampleamos para freq="QE" antes do fitting;
+  D é expresso por TRIMESTRE. Declínio anual correto: 1 − exp(−D × 4).
+  Para curva com step mensal genuíno, use DS13 nacional (Exemplo 5-D).
 
 Requer: scipy>=1.11  (pip install "anp-lake[ml]")
 """
@@ -27,9 +34,9 @@ lake = ANPDataLake()
 # ── Configurações ─────────────────────────────────────────────────────────────
 BACIA          = "Campos"
 N_BOOTSTRAP    = 500
-HORIZONTE_M    = 12     # meses de hold-out por fold
-STEP_M         = 6      # roll a cada 6 meses
-MIN_TRAIN_M    = 36     # mínimo de meses de treino
+HORIZONTE_Q    = 4      # trimestres de hold-out por fold (≈ 1 ano)
+STEP_Q         = 2      # roll a cada 2 trimestres (≈ 6 meses)
+MIN_TRAIN_Q    = 12     # mínimo de trimestres de treino (= 3 anos)
 OPEX_USD_BBL   = 12.0
 ROYALTY_RATE   = 0.15
 SEED           = 42
@@ -38,7 +45,8 @@ rng = np.random.default_rng(SEED)
 
 # ─── A. Dados ─────────────────────────────────────────────────────────────────
 print("=" * 65)
-print("A) Carregando dados de produção por campo (DS14)")
+print("A) Carregando dados de produção por campo (DS14 → resample QE)")
+print("   DS14 2021+: snapshots trimestrais — D fitado por trimestre")
 print("=" * 65)
 
 dados_sinteticos = False
@@ -54,19 +62,23 @@ try:
     )
     n_obs = ts_field.groupby("campo")["oleo_bbl_d"].count()
     campo_alvo = n_obs.idxmax()
-    ts = (
+    ts_monthly = (
         ts_field[ts_field["campo"] == campo_alvo]
         .sort_values("data")
         .set_index("data")["oleo_bbl_d"]
     )
+    # DS14 2021+: mesmo valor repetido 3 meses → resamplar para trimestre
+    # elimina o viés que produziria D ~3× subestimado na série mensal bruta
+    ts = ts_monthly.resample("QE").mean().dropna()
     print(f"Campo: {campo_alvo} | Bacia: {BACIA}")
-    print(f"Período: {ts.index[0]} → {ts.index[-1]} ({len(ts)} meses)")
+    print(f"Período: {ts.index[0].date()} → {ts.index[-1].date()} ({len(ts)} trimestres)")
 except Exception:
-    print("DS14 não disponível — usando série sintética (D_real=0.012/mês, q0=50.000 bbl/d)")
-    t_syn = np.arange(156, dtype=float)
-    q_syn = 50_000 * np.exp(-0.012 * t_syn) + rng.normal(0, 800, 156)
+    print("DS14 não disponível — usando série sintética")
+    print("  D_real=0.036/tri ≈ 13.4%/ano, q0=50.000 bbl/d, 52 trimestres")
+    t_syn = np.arange(52, dtype=float)
+    q_syn = 50_000 * np.exp(-0.036 * t_syn) + rng.normal(0, 800, 52)
     q_syn = np.clip(q_syn, 50, None)
-    ts = pd.Series(q_syn, index=pd.date_range("2010-01", periods=156, freq="MS"))
+    ts = pd.Series(q_syn, index=pd.date_range("2010-01", periods=52, freq="QS"))
     campo_alvo = "SINTÉTICO"
     dados_sinteticos = True
 
@@ -74,14 +86,14 @@ q_vals = ts.values.astype(float)
 q_vals = np.clip(q_vals, 1, None)
 t_vals = np.arange(len(q_vals), dtype=float)
 
-print(f"\nq0 (1º mês):   {q_vals[0]:>12,.0f} bbl/d")
-print(f"q_atual:       {q_vals[-1]:>12,.0f} bbl/d")
-print(f"Variação total:{(q_vals[-1]/q_vals[0]-1)*100:>+12.1f}%")
+print(f"\nq0 (1º trimestre): {q_vals[0]:>12,.0f} bbl/d")
+print(f"q_atual:           {q_vals[-1]:>12,.0f} bbl/d")
+print(f"Variação total:    {(q_vals[-1]/q_vals[0]-1)*100:>+12.1f}%")
 
 
 # ─── B. Fitting: Exponencial vs. Hiperbólico ──────────────────────────────────
 print("\n" + "=" * 65)
-print("B) Comparação de modelos de declínio (Arps)")
+print("B) Comparação de modelos de declínio (Arps) — step = trimestre")
 print("=" * 65)
 
 try:
@@ -100,10 +112,10 @@ with warnings.catch_warnings():
     warnings.simplefilter("ignore")
     for nome, fn, p0_, bounds_ in [
         ("exponencial", exp_model,
-         [float(q_vals[0]), 0.005],
+         [float(q_vals[0]), 0.015],
          ([0, 1e-6], [float(q_vals[0]) * 3, 0.5])),
         ("hiperbólico", hyp_model,
-         [float(q_vals[0]), 0.005, 0.5],
+         [float(q_vals[0]), 0.015, 0.5],
          ([0, 1e-6, 1e-3], [float(q_vals[0]) * 3, 0.5, 1.5])),
     ]:
         try:
@@ -115,23 +127,25 @@ with warnings.catch_warnings():
             mape = float(np.mean(np.abs((q_vals - q_p) / q_vals)) * 100)
             n_p = len(p0_)
             aic = len(t_vals) * np.log(ss_r / len(t_vals)) + 2 * n_p
+            # D é por trimestre → 4 trimestres/ano
             fits[nome] = {
                 "popt": popt, "fn": fn,
                 "q0": float(popt[0]), "D": float(popt[1]),
                 "b": float(popt[2]) if len(popt) > 2 else None,
                 "r2": r2, "mape": mape, "aic": aic,
-                "taxa_anual_pct": (1 - np.exp(-float(popt[1]) * 12)) * 100,
-                "t_half_anos": np.log(2) / float(popt[1]) / 12,
+                "taxa_anual_pct": (1 - np.exp(-float(popt[1]) * 4)) * 100,
+                "t_half_anos": np.log(2) / float(popt[1]) / 4,
             }
         except Exception as exc:
             print(f"  {nome}: fit não convergiu — {exc}")
 
-header = f"{'Modelo':<13} | {'q0 (bbl/d)':>11} | {'D/mês':>8} | {'b':>6} | {'R²':>6} | {'MAPE%':>7} | {'AIC':>8} | {'Declínio/ano':>13} | {'t½(anos)':>9}"
+header = f"{'Modelo':<13} | {'q0 (bbl/d)':>11} | {'D/tri':>8} | {'b':>6} | {'R²':>6} | {'MAPE%':>7} | {'AIC':>8} | {'Declínio/ano':>13} | {'t½(anos)':>9}"
 print(header)
 print("-" * len(header))
 for nome, r in fits.items():
     b_s = f"{r['b']:.3f}" if r["b"] is not None else "  —"
     print(f"{nome:<13} | {r['q0']:>11,.0f} | {r['D']:>8.5f} | {b_s:>6} | {r['r2']:>6.4f} | {r['mape']:>7.2f} | {r['aic']:>8.1f} | {r['taxa_anual_pct']:>12.1f}% | {r['t_half_anos']:>8.1f}a")
+print("Nota: D expresso por trimestre (pós-resample QE); taxa anual = 1−exp(−D×4)")
 
 melhor = min(fits, key=lambda x: fits[x]["aic"]) if fits else None
 if melhor:
@@ -185,9 +199,10 @@ if boot_D:
     print(f"{'Parâmetro':<12} | {'P5':>14} | {'P50':>14} | {'P95':>14}")
     print("-" * 55)
     print(f"{'q0 (bbl/d)':<12} | {p5_q0:>14,.0f} | {p50_q0:>14,.0f} | {p95_q0:>14,.0f}")
-    print(f"{'D (1/mês)':<12} | {p5_D:>14.5f} | {p50_D:>14.5f} | {p95_D:>14.5f}")
+    print(f"{'D (1/tri)':<12} | {p5_D:>14.5f} | {p50_D:>14.5f} | {p95_D:>14.5f}")
+    # D é por trimestre → taxa anual = 1 − exp(−D × 4)
     print(f"\nDeclínio anual IC90: "
-          f"{(1-np.exp(-p95_D*12))*100:.1f}% – {(1-np.exp(-p5_D*12))*100:.1f}%")
+          f"{(1-np.exp(-p95_D*4))*100:.1f}% – {(1-np.exp(-p5_D*4))*100:.1f}%")
     if boot_b:
         p5_b, p50_b, p95_b = np.percentile(boot_b, [5, 50, 95])
         print(f"b (hiperbólico) IC90: {p5_b:.3f} – {p95_b:.3f}")
@@ -197,18 +212,18 @@ else:
 
 # ─── D. Backtesting Rolling-Origin ───────────────────────────────────────────
 print("\n" + "=" * 65)
-print(f"D) Backtesting Rolling-Origin (H={HORIZONTE_M}m, roll={STEP_M}m)")
+print(f"D) Backtesting Rolling-Origin (H={HORIZONTE_Q}tri, roll={STEP_Q}tri)")
 print("=" * 65)
 
 folds = []
-t_start = MIN_TRAIN_M
+t_start = MIN_TRAIN_Q
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")
-    while t_start + HORIZONTE_M <= len(q_vals):
+    while t_start + HORIZONTE_Q <= len(q_vals):
         t_tr = t_vals[:t_start]
         q_tr = q_vals[:t_start]
-        q_te = q_vals[t_start: t_start + HORIZONTE_M]
-        t_te = t_vals[t_start: t_start + HORIZONTE_M]  # continua no índice global
+        q_te = q_vals[t_start: t_start + HORIZONTE_Q]
+        t_te = t_vals[t_start: t_start + HORIZONTE_Q]
 
         try:
             if melhor == "exponencial":
@@ -236,7 +251,7 @@ with warnings.catch_warnings():
 
             folds.append({
                 "fold": len(folds) + 1,
-                "treino_m": t_start,
+                "treino_tri": t_start,
                 "mae": round(mae, 0),
                 "mape_%": round(mape, 2),
                 "rmse": round(rmse, 0),
@@ -245,26 +260,26 @@ with warnings.catch_warnings():
             })
         except Exception:
             pass
-        t_start += STEP_M
+        t_start += STEP_Q
 
 df_bt = pd.DataFrame(folds)
 if not df_bt.empty:
-    print(f"\n{'Fold':>4} | {'Treino(m)':>9} | {'MAE':>10} | {'MAPE%':>7} | {'RMSE':>10} | {'R²':>7} | {'Dir.Acc%':>8}")
-    print("-" * 66)
+    print(f"\n{'Fold':>4} | {'Treino(tri)':>11} | {'MAE':>10} | {'MAPE%':>7} | {'RMSE':>10} | {'R²':>7} | {'Dir.Acc%':>8}")
+    print("-" * 68)
     for _, row in df_bt.iterrows():
-        print(f"{int(row['fold']):>4} | {int(row['treino_m']):>9} | {row['mae']:>10,.0f} | {row['mape_%']:>7.2f} | {row['rmse']:>10,.0f} | {row['r2']:>7.4f} | {row['dir_%']:>7.1f}%")
-    print("-" * 66)
-    print(f"{'MÉDIA':>4} | {'':>9} | {df_bt['mae'].mean():>10,.0f} | {df_bt['mape_%'].mean():>7.2f} | {df_bt['rmse'].mean():>10,.0f} | {df_bt['r2'].mean():>7.4f} | {df_bt['dir_%'].mean():>7.1f}%")
-    print(f"{'DP':>4} | {'':>9} | {df_bt['mae'].std():>10,.0f} | {df_bt['mape_%'].std():>7.2f} | {df_bt['rmse'].std():>10,.0f} | {df_bt['r2'].std():>7.4f} | {df_bt['dir_%'].std():>7.1f}%")
+        print(f"{int(row['fold']):>4} | {int(row['treino_tri']):>11} | {row['mae']:>10,.0f} | {row['mape_%']:>7.2f} | {row['rmse']:>10,.0f} | {row['r2']:>7.4f} | {row['dir_%']:>7.1f}%")
+    print("-" * 68)
+    print(f"{'MÉDIA':>4} | {'':>11} | {df_bt['mae'].mean():>10,.0f} | {df_bt['mape_%'].mean():>7.2f} | {df_bt['rmse'].mean():>10,.0f} | {df_bt['r2'].mean():>7.4f} | {df_bt['dir_%'].mean():>7.1f}%")
+    print(f"{'DP':>4} | {'':>11} | {df_bt['mae'].std():>10,.0f} | {df_bt['mape_%'].std():>7.2f} | {df_bt['rmse'].std():>10,.0f} | {df_bt['r2'].std():>7.4f} | {df_bt['dir_%'].std():>7.1f}%")
 
 
 # ─── E. Degradação por Horizonte ──────────────────────────────────────────────
 print("\n" + "=" * 65)
-print("E) Degradação de acurácia por horizonte de previsão")
+print("E) Degradação de acurácia por horizonte de previsão (em trimestres)")
 print("=" * 65)
 
-cutoff = min(MIN_TRAIN_M + 24, len(q_vals) - 24)
-if cutoff > 0 and len(q_vals) - cutoff >= 12:
+cutoff = min(MIN_TRAIN_Q + 8, len(q_vals) - 8)
+if cutoff > 0 and len(q_vals) - cutoff >= 4:
     t_tr_e = t_vals[:cutoff]
     q_tr_e = q_vals[:cutoff]
     q_oos   = q_vals[cutoff:]
@@ -285,15 +300,16 @@ if cutoff > 0 and len(q_vals) - cutoff >= 12:
                 q_pr_oos = hyp_model(t_oos, *pe)
 
             media_mape = df_bt["mape_%"].mean() if not df_bt.empty else 1.0
-            print(f"\n{'h (meses)':>10} | {'MAE':>10} | {'MAPE%':>8} | {'vs. média geral':>16}")
+            print(f"\n{'h (trim.)':>10} | {'MAE':>10} | {'MAPE%':>8} | {'vs. média geral':>16}")
             print("-" * 52)
-            for h in [1, 3, 6, 12]:
+            for h in [1, 2, 4, 8]:
                 if h > len(q_oos):
                     break
                 mae_h  = float(np.mean(np.abs(q_oos[:h] - q_pr_oos[:h])))
                 mape_h = float(np.mean(np.abs((q_oos[:h] - q_pr_oos[:h]) / q_oos[:h])) * 100)
                 mult   = mape_h / media_mape if media_mape > 0 else np.nan
-                print(f"h={h:>2} meses    | {mae_h:>10,.0f} | {mape_h:>8.2f} | {mult:>14.2f}×")
+                label  = {1: "≈3m", 2: "≈6m", 4: "≈1a", 8: "≈2a"}.get(h, "")
+                print(f"h={h:>2} tri {label:<4}  | {mae_h:>10,.0f} | {mape_h:>8.2f} | {mult:>14.2f}×")
         except Exception as exc:
             print(f"  Análise de horizonte: {exc}")
 
