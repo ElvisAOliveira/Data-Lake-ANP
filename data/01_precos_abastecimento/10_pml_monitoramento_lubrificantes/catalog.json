@@ -1,0 +1,21 @@
+{
+  "dataset": "Programa de Monitoramento dos Lubrificantes (PML)",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/o-programa-de-monitoramento-dos-lubrificantes-pml",
+  "description": "Dados do PML que monitora a qualidade dos óleos lubrificantes comercializados no Brasil. Atualização semestral.",
+  "update_frequency": "Semestral",
+  "resources": [
+    {
+      "name": "Metadados - PML",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-pml/metadados-pml.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Dados Abertos - PML",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-pml/dados-abertos-pml.csv",
+      "format": "CSV",
+      "period": "Histórico completo",
+      "updated": "2026-05-15"
+    }
+  ]
+}

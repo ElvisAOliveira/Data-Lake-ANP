@@ -1,0 +1,21 @@
+{
+  "dataset": "Pontos de Abastecimento Autorizados",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/pontos-de-abastecimento-autorizados",
+  "description": "Dados sobre pontos de abastecimento autorizados pela ANP. A partir de maio/2024 os dados operacionais são acessados via sistema SPA.",
+  "update_frequency": "Contínua",
+  "resources": [
+    {
+      "name": "Metadados - Pontos de Abastecimento Autorizados",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-pontos-de-abastecimento-autorizados/metadados-pa.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Sistema de Ponto de Abastecimento (SPA) - Consulta Online",
+      "url": "https://spa.anp.gov.br/",
+      "format": "WEB",
+      "period": "2024-presente",
+      "notes": "Desde maio/2024 dados operacionais são acessados via sistema interativo, não download direto."
+    }
+  ]
+}

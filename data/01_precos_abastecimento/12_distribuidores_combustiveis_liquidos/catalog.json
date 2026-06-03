@@ -1,0 +1,47 @@
+{
+  "dataset": "Distribuidores de Combustíveis Líquidos",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-distribuidores-de-combustiveis-liquidos",
+  "description": "Dados sobre distribuidores de combustíveis líquidos autorizados, contratos de cessão e agentes inutilizadores de botijões de GLP.",
+  "update_frequency": "Periódica",
+  "resources": [
+    {
+      "name": "Metadados - Distribuidores de Combustíveis Líquidos Autorizados",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/dcl/metadados-aea-distliq-27out21.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Distribuidores de Combustíveis Líquidos Autorizados ao Exercício da Atividade",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/dcl/planilha-aea-filiais.csv",
+      "format": "CSV",
+      "period": "Atual",
+      "updated": "2025-05-08"
+    },
+    {
+      "name": "Metadados - Contratos de Cessão de Espaço ou Carregamento",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/dcl/metadados-ce-cr-26ago21.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Contratos de Cessão de Espaço ou Carregamento Homologados pela ANP",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/dcl/ce-cr.csv",
+      "format": "CSV",
+      "period": "Atual",
+      "updated": "2025-05-08"
+    },
+    {
+      "name": "Metadados - Agentes Inutilizadores de Botijões de GLP",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/dcl/metadados-inutilizadora-26ago21.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Agentes Inutilizadores de Botijões de GLP Cadastrados",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/dcl/inutilizadores.csv",
+      "format": "CSV",
+      "period": "Atual",
+      "updated": "2025-04-09"
+    }
+  ]
+}

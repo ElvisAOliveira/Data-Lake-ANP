@@ -1,0 +1,28 @@
+{
+  "dataset": "Ações de Fiscalização do Abastecimento",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/acoes-de-fiscalizacao",
+  "description": "Dados sobre ações de fiscalização do abastecimento nacional de combustíveis realizadas pela ANP.",
+  "update_frequency": "Anual",
+  "resources": [
+    {
+      "name": "Metadados - Ações de Fiscalização",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-acoes-de-fiscalizacao/metadados-acoes-fiscalizacao.pdf",
+      "format": "PDF",
+      "period": null,
+      "updated": "2026-04-09"
+    },
+    {
+      "name": "Dados de Fiscalização 1998-2018",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/arquivos-dados-brutos-do-painel-dinamico-da-fiscalizacao-do-abastecimento-da-sfi/dados-fisc-1998-2018.xlsx",
+      "format": "XLSX",
+      "period": "1998-2018"
+    },
+    {
+      "name": "Dados de Fiscalização 2019-2025",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/paineis-dinamicos-da-anp/arquivos-dados-brutos-do-painel-dinamico-da-fiscalizacao-do-abastecimento-da-sfi/dados-fisc-a-partir-2019.xlsx",
+      "format": "XLSX",
+      "period": "2019-2025",
+      "updated": "2026-05-20"
+    }
+  ]
+}

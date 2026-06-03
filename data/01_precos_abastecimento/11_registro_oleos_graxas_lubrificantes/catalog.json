@@ -1,0 +1,21 @@
+{
+  "dataset": "Registro de Óleos e Graxas Lubrificantes",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/registro-de-oleos-e-graxas-lubrificantes",
+  "description": "Registro de produtos óleos e graxas lubrificantes aprovados pela ANP para comercialização no Brasil. Atualização semanal.",
+  "update_frequency": "Semanal",
+  "resources": [
+    {
+      "name": "Metadados - Registro de Produtos Lubrificantes",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-registro/metadados-registro-produtos.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Dados Abertos - Registro de Óleos e Graxas Lubrificantes",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-registro/dados-abertos-registro-produtos.csv",
+      "format": "CSV",
+      "period": "Atual",
+      "updated": "2026-05-29"
+    }
+  ]
+}

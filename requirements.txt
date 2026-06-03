@@ -1,0 +1,16 @@
+pandas>=2.0
+requests>=2.31
+chardet>=5.0
+
+# opcionais para visualização
+matplotlib>=3.7
+seaborn>=0.13
+
+# opcionais para dados geoespaciais
+geopandas>=0.14
+shapely>=2.0
+
+# desenvolvimento
+pytest>=7.4
+ipykernel>=6.0
+jupyter>=1.0
