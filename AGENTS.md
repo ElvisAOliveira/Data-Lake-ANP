@@ -517,6 +517,132 @@ df = lake.pesquisa.anuario_tabela(edicao=2025)  # lista tabelas disponíveis
 
 ---
 
+## Módulo `anp_lake.metrics` — Métricas de Investment Banking
+
+Funções puras que recebem DataFrames dos readers e retornam métricas
+prontas para modelos financeiros, due diligence e valuation. Não requerem
+conexão com o lago — operam inteiramente sobre DataFrames já carregados.
+
+```python
+from anp_lake.metrics import (
+    cagr, hhi, price_volatility, demand_elasticity,
+    decline_fit, pv10,
+    royalty_yield, fiscal_breakeven,
+    crack_spread_321, import_dependency,
+    storage_utilization,
+)
+```
+
+### Mercado e Competição
+
+```python
+# CAGR de produção nacional
+df = lake.producao.nacional("petroleo")
+print(f"CAGR 2015–2023: {cagr(df, start='2015', end='2023'):.1%}")
+
+# HHI de concentração de operadores (DOJ scale)
+df23 = lake.producao.por_poco(start="2023-01", end="2023-12")
+resultado = hhi(df23, group_col="operador", value_col="oleo_bbl_d")
+# → {'hhi': 4812, 'classificacao': 'Altamente concentrado',
+#    'top1_share_pct': 68.4, 'cr4_pct': 91.2, ...}
+
+# Volatilidade histórica anualizada de preço (σ × √12)
+vol = price_volatility(lake.precos.get(produto="GASOLINA C", start="2020-01"))
+# → colunas: produto, uf, n_periodos, preco_medio_rs, vol_mensal_pct, vol_anual_pct
+
+# Elasticidade-preço da demanda rolling (log-log OLS)
+elast = demand_elasticity(
+    lake.precos.get(produto="GASOLINA C", start="2010-01"),
+    lake.vendas.get(produto="GASOLINA C", start="2010-01"),
+    produto="GASOLINA C", window=24,
+)
+# → colunas: periodo, elasticidade, r2, n_obs
+# Referência: elasticidade de combustíveis no Brasil: −0.15 a −0.40 (IPEA, 2020)
+```
+
+### Produção E&P — Declínio e Valuation
+
+```python
+# Ajuste de curva de Arps (exponencial ou hiperbólica)
+df_campo = lake.producao.por_poco(bacia="Campos", start="2015-01")
+params = decline_fit(
+    df_campo[df_campo["campo"] == "ALBACORA"].copy(),
+    volume_col="oleo_bbl_d",
+    method="exponential",   # ou "hyperbolic"
+)
+# → {'q0': 48234, 'D': 0.01203, 'r2': 0.987,
+#    'taxa_anual_pct': 13.5, 't_half_anos': 4.8}
+
+# PV10 — valor presente a 10% de desconto
+valor = pv10(
+    params,
+    n_anos=20,
+    price_usd=75,
+    royalty_rate=0.20,
+    opex_usd_bbl=12,
+)
+# → {'pv10_usd': 2_840_000_000, 'pv10_brl': 14_768_000_000,
+#    'eur_bbl': 98_400_000, 'breakeven_usd_bbl': 15.0}
+```
+
+### Fiscalidade
+
+```python
+# Royalty yield = royalties / receita bruta (equivalente a dividend yield)
+df_yield = royalty_yield(
+    lake.participacoes.royalties(start="2018-01"),
+    lake.producao.get(produto="petroleo", start="2018-01"),
+    brent_usd=75,
+)
+# → colunas: periodo, producao_bbl, royalties_rs,
+#             receita_bruta_usd, royalty_usd_bbl, yield_pct
+
+# Breakeven fiscal: Brent abaixo do qual produtor não cobre OPEX + royalties
+df_be = fiscal_breakeven(
+    lake.participacoes.royalties(start="2018-01"),
+    lake.producao.get(produto="petroleo", start="2018-01"),
+    opex_usd_bbl=12,
+    brent_referencia=70,
+)
+# → colunas: periodo, royalty_usd_bbl, opex_usd_bbl,
+#             breakeven_usd, margem_vs_brent
+```
+
+### Comércio Exterior e Refino
+
+```python
+# Crack spread 3-2-1 (margem de refinaria)
+cs = crack_spread_321(
+    lake.processamento.mix_de_derivados(),
+    price_crude_usd=70, price_gasolina_usd=88, price_diesel_usd=95,
+)
+# → {'crack_321_usd': 17.3, 'margem_refinaria_usd': 19.1,
+#    'crack_vs_crude_pct': 24.7}
+
+# Dependência de importações por produto
+dep = import_dependency(
+    lake.vendas.get(produto="GASOLINA C", start="2015-01"),
+    lake.comercio_exterior.get(produto="gasolina", start="2015-01"),
+    produto="GASOLINA C",
+)
+# → colunas: periodo, consumo_aparente_m3, importacoes_m3, dependencia_pct
+```
+
+### Logística
+
+```python
+# Utilização de tancagem e days-of-cover
+util = storage_utilization(
+    lake.logistica.tancagem(),
+    lake.logistica.movimentacao(),
+    produto="ÓLEO DIESEL",
+)
+# → colunas: uf, produto, capacidade_m3,
+#             mov_media_mensal_m3, utilizacao_pct, days_of_cover
+```
+
+---
+
 ## Gestão de Atualizações
 
 Os dados da ANP são atualizados periodicamente. Use o módulo `updates` para sincronizar.
@@ -1517,6 +1643,9 @@ if not concession.empty:
 | `07_comex_refino_logistica.py` | Balanço comercial, parceiros, mix de refinarias, crack spread | DS15, DS21 |
 | `08_deep_learning_decline_curves.py` | LSTM nacional, LSTM por campo, autoencoder, ensemble + CI | DS13, DS14 |
 | `09_mercado_gas_natural.py` | Gás, biodiesel × diesel, mandato B20, flex-fuel, Granger | DS16, DS17, DS22 |
+| `10_declinio_backtesting.py` | Arps exp. vs. hiperbólico, bootstrap IC 90%, rolling-origin backtest, PV10 P10/P50/P90 × Brent | DS14 |
+| `11_demanda_walk_forward.py` | XGBoost × SARIMA × Naive, 8-fold walk-forward, acurácia direcional, forecast IC 95% | DS17, DS01 |
+| `12_monte_carlo_valuation.py` | Monte Carlo 50k cenários, Cholesky corr., tornado de sensibilidade, sumário Bear/Base/Bull | DS14, DS32 |
 
 ---
 

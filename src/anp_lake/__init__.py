@@ -31,6 +31,7 @@ Uso rápido
 """
 
 from .client import ANPDataLake
+from . import metrics
 from .readers import (
     BiocombustiveisReader,
     EPReader,
@@ -61,4 +62,5 @@ __all__ = [
     "UpdateManager",
     "UpdateReport",
     "UpdateResult",
+    "metrics",
 ]
