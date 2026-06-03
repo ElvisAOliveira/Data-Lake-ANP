@@ -482,9 +482,14 @@ O estado de sincronização é salvo em `data/.anp_state.json` — não modifiqu
 
 ---
 
-## Padrões de análise recomendados
+## Padrões de análise recomendados para O&G Investment Banking
 
-### Correlação temporal entre datasets
+Este data lake é particularmente rico para análise fundamentalista de ativos de E&P, valuations de campos, análise de política energética e due diligence setorial.
+Abaixo, padrões de análise com código pronto para uso.
+
+---
+
+### 1. Correlação temporal entre datasets
 
 ```python
 import pandas as pd
@@ -492,7 +497,7 @@ from anp_lake import ANPDataLake
 
 lake = ANPDataLake()
 
-# 1. Alinhar datasets por período antes de correlacionar
+# Alinhar datasets de frequências diferentes com pd.Period
 prod = lake.producao.nacional("petroleo", freq="ME").assign(
     periodo=lambda x: x["periodo"].astype(str)
 )
@@ -501,34 +506,488 @@ prec = lake.precos.serie_temporal("GASOLINA C", freq="ME").assign(
 )
 merged = prod.merge(prec, on="periodo")
 corr = merged["volume"].corr(merged["preco_medio"])
+print(f"Correlação produção × preço varejo: {corr:.3f}")
 
-# 2. Calcular índice de crescimento (base 100)
+# Índice de crescimento (base 100 = primeiro período)
 def base100(series: pd.Series) -> pd.Series:
     return series / series.iloc[0] * 100
-
-df = lake.vendas.get(produto="GASOLINA C")
-df["indice"] = base100(df.groupby("ano")["vendas_m3"].transform("sum"))
 ```
 
-### Análise de séries longas (1947–atual)
+---
+
+### 2. Royalty yield por campo — insumo para valuation de blocos E&P
 
 ```python
-# DS17 tem dados desde 1947 — cuidado com mudanças de unidade
-df = lake.vendas.get(fonte="historico")   # 1947–1989 em toneladas
-df_mod = lake.vendas.get(fonte="nacional") # 1990–atual em m³
+# Estimativa de geração de caixa histórica de royalties por campo
+# Proxy para calibrar bônus de assinatura em rodadas de licitação
+
+roy = lake.participacoes.royalties(uf="RJ", start="2018-01")
+prod = lake.producao.get(produto="petroleo", uf="RJ", start="2018-01")
+
+prod_anual = prod.groupby(prod["data"].dt.year)["volume"].sum().rename("vol_m3")
+roy_anual  = roy.groupby(roy["data"].dt.year)["valor_rs"].sum().rename("royalties_rs")
+
+merged = pd.concat([prod_anual, roy_anual], axis=1).dropna()
+merged["royalty_por_m3"]  = merged["royalties_rs"] / merged["vol_m3"]
+merged["royalty_por_bbl"] = merged["royalty_por_m3"] * 6.2898  # 1 m³ ≈ 6.29 bbl
+print(merged.tail(5))
+```
+
+---
+
+### 3. Proxy de margem de refino doméstica (crack spread local)
+
+```python
+# Diferença entre preço da gasolina C no varejo e custo de importação de petróleo
+# Indica pressão ou folga na cadeia de abastecimento
+preco_varejo  = lake.precos.serie_temporal("GASOLINA C", freq="ME")
+balanca_petro = lake.comercio_exterior.balanca_comercial("petroleo", freq="ME")
+deriv_prod    = lake.processamento.nacional(freq="ME")
+
+# O spread entre varejo e input de refino reflete:
+# - Eficiência das refinarias nacionais vs. importação de derivados prontos
+# - Política de paridade de importação da Petrobras (PPI)
+# - Carga tributária (ICMS, CIDE, PIS/COFINS)
+```
+
+---
+
+### 4. Autossuficiência energética — balanço nacional
+
+```python
+# Quanto o Brasil depende de importação de petróleo vs. produção própria?
+prod   = lake.producao.nacional("petroleo", freq="YE")
+imp    = lake.comercio_exterior.serie_temporal("petroleo", "importacoes", freq="YE")
+exp    = lake.comercio_exterior.serie_temporal("petroleo", "exportacoes", freq="YE")
+
+df = (
+    prod.rename(columns={"volume": "producao"})
+    .merge(imp.rename(columns={"volume": "importacao"}), on="periodo", how="left")
+    .merge(exp.rename(columns={"volume": "exportacao"}), on="periodo", how="left")
+    .fillna(0)
+)
+df["consumo_aparente"]    = df["producao"] + df["importacao"] - df["exportacao"]
+df["autossuficiencia_pct"] = df["producao"] / df["consumo_aparente"] * 100
+print(df[["periodo", "autossuficiencia_pct"]].tail(10))
+```
+
+---
+
+### 5. Índice de concentração de mercado E&P (HHI)
+
+```python
+# Herfindahl-Hirschman Index por operador
+# > 2500 = mercado concentrado | < 1500 = competitivo
+import numpy as np
+
+prod_poco = lake.producao.por_poco(start="2024-01", end="2024-12")
+shares = (
+    prod_poco.groupby("operador")["oleo_bbl_d"].sum()
+    / prod_poco["oleo_bbl_d"].sum() * 100
+)
+hhi = float((shares ** 2).sum())
+print(f"HHI (2024): {hhi:.0f}")
+
+# Série histórica do HHI — revela consolidação ou entrada de novos operadores
+hhi_hist = {}
+for ano in range(2010, 2025):
+    df = lake.producao.por_poco(start=f"{ano}-01", end=f"{ano}-12")
+    if df.empty: continue
+    s = df.groupby("operador")["oleo_bbl_d"].sum()
+    hhi_hist[ano] = float(((s / s.sum() * 100) ** 2).sum())
+
+pd.Series(hhi_hist, name="HHI").plot(title="Concentração do mercado de E&P (HHI)")
+```
+
+---
+
+### 6. Curva de declínio por campo — ajuste exponencial (scipy)
+
+```python
+# Declínio de produção: q(t) = q0 * exp(-D*t)
+# Taxa de declínio anual implícita — chave para estimativa de reservas
+import numpy as np
+from scipy.optimize import curve_fit
+
+prod = lake.producao.por_poco(bacia="Campos", start="2015-01")
+campo_ts = (
+    prod.groupby(["data", "campo"])["oleo_bbl_d"]
+    .mean().reset_index().sort_values("data")
+)
+
+def declinio_exp(t, q0, D):
+    return q0 * np.exp(-D * t)
+
+# Ajuste para o campo de Roncador como exemplo
+campo_x = campo_ts[campo_ts["campo"] == "RONCADOR"]["oleo_bbl_d"].values
+t = np.arange(len(campo_x))
+
+popt, _ = curve_fit(declinio_exp, t, campo_x, p0=[campo_x.max(), 0.01], maxfev=5000)
+q0, D = popt
+taxa_anual = 1 - np.exp(-D * 12)  # meses → ano
+print(f"q0 = {q0:,.0f} bbl/d | Taxa de declínio anual = {taxa_anual:.1%}")
+```
+
+---
+
+### 7. Screening de rodadas — atratividade fiscal por bacia
+
+```python
+# Estimar geração esperada de royalties por bacia com base no histórico
+# Útil para calibrar bônus de assinatura em novas rodadas
+roy = lake.participacoes.royalties(start="2015-01")
+concession = lake.ep.concessionarios()
+
+# Juntar campo → bacia
+roy_bacia = (
+    roy.merge(concession[["campo", "bacia"]].drop_duplicates(), on="campo", how="left")
+    .groupby("bacia")["valor_rs"]
+    .sum()
+    .sort_values(ascending=False)
+)
+print("Royalties históricos por bacia (R$):")
+print(roy_bacia.head(10))
+```
+
+---
+
+### 8. Sazonalidade do diesel — calendário agrícola
+
+```python
+# O diesel tem forte sazonalidade ligada às safras de soja e milho
+# Essencial para estimativas de demanda trimestral
+sazon = lake.vendas.sazonalidade("ÓLEO DIESEL")
+# meses 3-5 (plantio 1ª safra) e 8-10 (colheita 2ª safra) têm pico
+
+# Crosscheck com biodiesel: aumento de B20/B25 amplifica a curva de diesel
+bio = lake.biocombustiveis.serie_nacional("BIODIESEL", freq="ME")
+bio["mes"] = bio["periodo"].apply(lambda p: p.month)
+
+import matplotlib.pyplot as plt
+fig, ax = plt.subplots(figsize=(12, 4))
+sazon.plot(x="mes", y="indice_sazonal", ax=ax, marker="o", label="Índice sazonal diesel")
+ax.axhline(1.0, color="gray", linestyle="--")
+ax.set_xticks(range(1, 13))
+ax.set_xticklabels(["Jan","Fev","Mar","Abr","Mai","Jun","Jul","Ago","Set","Out","Nov","Dez"])
+plt.tight_layout()
+```
+
+---
+
+### 9. Análise de séries longas (1947–atual)
+
+```python
+# DS17 cobre 79 anos — maior série de consumo energético da América Latina
+# ATENÇÃO: unidades mudaram em 1990
+df_hist = lake.vendas.get(fonte="historico")   # 1947–1989 em toneladas métricas
+df_mod  = lake.vendas.get(fonte="nacional")    # 1990–atual em m³
+
 # NÃO concatene diretamente sem converter unidades
+# Gasolina: 1 tonelada ≈ 1.333 m³  |  Diesel: 1 tonelada ≈ 1.176 m³
+CONV = {"GASOLINA": 1.333, "ÓLEO DIESEL": 1.176, "GLP": 1.961}
 ```
 
-### Dados geoespaciais (DS36)
+---
+
+### 10. Dados geoespaciais (DS36)
 
 ```python
-import geopandas as gpd
+import geopandas as gpd  # pip install geopandas
 
-# Shapefiles requerem geopandas (pip install geopandas)
-shp_path = "data/05_dados_tecnicos/36_dados_georreferenciados_bacias/blocos-em-contrato.shp"
-gdf = gpd.read_file(shp_path)
-# Sistema de coordenadas: WGS84 (EPSG:4326)
+shp = "data/05_dados_tecnicos/36_dados_georreferenciados_bacias/blocos-em-contrato.shp"
+gdf = gpd.read_file(shp)  # CRS: WGS84 (EPSG:4326)
+print(gdf[["BLOCO", "BACIA", "OPERADOR", "FASE", "geometry"]].head())
+
+# Plotar blocos por fase exploratória
+gdf.plot(column="FASE", legend=True, figsize=(12, 8), cmap="tab10")
 ```
+
+---
+
+## Modelagem Preditiva e Machine Learning
+
+Este data lake é particularmente adequado para ML devido ao volume histórico, granularidade
+geográfica e múltiplos sinais correlacionados. Exemplos abaixo usam **scikit-learn**,
+**XGBoost**, **statsmodels** e **TensorFlow/Keras**.
+
+---
+
+### KMeans — Segmentação de postos por perfil de preço
+
+```python
+# Identificar clusters de postos com comportamento de preço distinto
+# Aplicações: análise de concentração regional, due diligence de bandeiras,
+#             identificação de práticas anti-competitivas
+from sklearn.preprocessing import StandardScaler
+from sklearn.cluster import KMeans
+import pandas as pd
+from anp_lake import ANPDataLake
+
+lake = ANPDataLake()
+df = lake.precos.get(produto="GASOLINA C", uf="SP", start="2024-01", end="2024-12")
+
+features = (
+    df.groupby("revenda")
+    .agg(
+        preco_medio  =("preco_venda",    "mean"),
+        volatilidade =("preco_venda",    "std"),
+        margem_media =("margem_bruta",   "mean"),
+        n_registros  =("preco_venda",    "count"),
+    )
+    .dropna()
+)
+
+X = StandardScaler().fit_transform(features)
+km = KMeans(n_clusters=4, random_state=42, n_init=10)
+features["cluster"] = km.fit_predict(X)
+
+# Perfil médio por cluster
+print(features.groupby("cluster").mean().round(3))
+# Cluster com preço alto + baixa volatilidade = postos premium em localização nobre
+# Cluster com margem negativa = suspeita de erro de cadastro ou dado atípico
+```
+
+---
+
+### Isolation Forest — Detecção de anomalias de preço
+
+```python
+# Detectar postos com preços estatisticamente anômalos
+# Útil como proxy para práticas anti-competitivas, cartel regional ou erro de data entry
+from sklearn.ensemble import IsolationForest
+
+df = lake.precos.get(produto="GASOLINA C", start="2024-01")
+feat = df[["preco_venda", "margem_bruta"]].dropna()
+
+iso = IsolationForest(contamination=0.02, random_state=42)
+feat = feat.copy()
+feat["anomalia"] = iso.fit_predict(feat)
+
+anomalos = df.loc[feat["anomalia"] == -1]
+print(f"{len(anomalos)} registros anômalos ({len(anomalos)/len(df)*100:.1f}%)")
+print(anomalos.groupby("uf")[["preco_venda", "margem_bruta"]].describe())
+```
+
+---
+
+### PCA — Fatores latentes de preço regional
+
+```python
+# Quantos fatores independentes explicam a variação de preços entre estados?
+# Revela estrutura do mercado: fator nacional, diferencial logístico, efeito ICMS
+from sklearn.decomposition import PCA
+from sklearn.preprocessing import StandardScaler
+import numpy as np
+
+df = lake.precos.get(produto="GASOLINA C", start="2020-01")
+pivot = (
+    df.groupby(["data_coleta", "uf"])["preco_venda"]
+    .mean().unstack("uf").dropna()
+)
+
+X = StandardScaler().fit_transform(pivot)
+pca = PCA().fit(X)
+
+var_acum = np.cumsum(pca.explained_variance_ratio_)
+n_fatores = int(np.argmax(var_acum >= 0.90)) + 1
+print(f"{n_fatores} fatores explicam 90% da variância de preços entre estados")
+
+# Loadings: quais UFs têm maior peso em cada componente
+loadings = pd.DataFrame(
+    pca.components_[:n_fatores].T,
+    index=pivot.columns,
+    columns=[f"PC{i+1}" for i in range(n_fatores)],
+)
+print(loadings.sort_values("PC1", ascending=False))
+```
+
+---
+
+### Gradient Boosting — Previsão de royalties
+
+```python
+# Projetar receita de royalties com base em produção e preço de referência
+# Modelo walk-forward para respeitar a ordem temporal dos dados
+from sklearn.ensemble import GradientBoostingRegressor
+from sklearn.model_selection import TimeSeriesSplit
+from sklearn.metrics import mean_absolute_percentage_error
+import numpy as np
+
+prod = lake.producao.nacional("petroleo", freq="ME")
+roy  = lake.participacoes.royalties().groupby("data")["valor_rs"].sum().reset_index()
+
+df_m = (
+    roy.assign(periodo=pd.to_datetime(roy["data"]).dt.to_period("M"))
+    .merge(prod.rename(columns={"volume": "producao_m3"}), on="periodo")
+    .sort_values("data")
+    .dropna()
+)
+
+X = df_m[["producao_m3"]].values
+y = df_m["valor_rs"].values
+
+tscv  = TimeSeriesSplit(n_splits=5)
+model = GradientBoostingRegressor(n_estimators=200, max_depth=4, random_state=42)
+
+mapes = []
+for train_idx, val_idx in tscv.split(X):
+    model.fit(X[train_idx], y[train_idx])
+    mapes.append(mean_absolute_percentage_error(y[val_idx], model.predict(X[val_idx])))
+
+print(f"MAPE médio walk-forward: {np.mean(mapes):.1%}")
+model.fit(X, y)  # retreinar no conjunto completo para produção
+```
+
+---
+
+### XGBoost — Forecasting de demanda de combustíveis
+
+```python
+# Prever demanda mensal de diesel com features calendário e lags históricos
+# Features de safra agrícola melhoram significativamente o R²
+import xgboost as xgb
+from sklearn.model_selection import TimeSeriesSplit
+import numpy as np
+
+df = lake.vendas.get(produto="ÓLEO DIESEL", start="2005-01")
+ts = df.groupby("data")["vendas_m3"].sum().reset_index().sort_values("data")
+
+def add_features(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df["mes"]       = df["data"].dt.month
+    df["ano"]       = df["data"].dt.year
+    df["trimestre"] = df["data"].dt.quarter
+    df["is_safra"]  = df["mes"].isin([3, 4, 5, 8, 9, 10]).astype(int)
+    for lag in [1, 2, 3, 12]:
+        df[f"lag_{lag}m"] = df["vendas_m3"].shift(lag)
+    df["roll_3m"]  = df["vendas_m3"].shift(1).rolling(3).mean()
+    df["roll_12m"] = df["vendas_m3"].shift(1).rolling(12).mean()
+    return df.dropna()
+
+ts_feat = add_features(ts)
+feat_cols = [c for c in ts_feat.columns if c not in ("data", "vendas_m3")]
+
+model = xgb.XGBRegressor(
+    n_estimators=300, max_depth=5, learning_rate=0.05,
+    subsample=0.8, colsample_bytree=0.8, random_state=42,
+)
+model.fit(ts_feat[feat_cols], ts_feat["vendas_m3"])
+
+fi = pd.Series(model.feature_importances_, index=feat_cols).sort_values(ascending=False)
+print("Top drivers de demanda de diesel:")
+print(fi.head(8))
+# Tipicamente: lag_1m >> roll_12m > is_safra > mes
+```
+
+---
+
+### statsmodels — Decomposição de série e SARIMA
+
+```python
+# Separar tendência, sazonalidade e ruído nas vendas de gasolina
+# Essencial para isolar efeito de políticas vs. ciclo sazonal
+from statsmodels.tsa.seasonal import seasonal_decompose
+from statsmodels.tsa.statespace.sarimax import SARIMAX
+import warnings
+
+df = lake.vendas.get(produto="GASOLINA C", start="2010-01")
+ts = (
+    df.groupby("data")["vendas_m3"].sum()
+    .asfreq("MS").interpolate()
+)
+
+# Decomposição multiplicativa (sazonalidade proporcional ao nível)
+decomp = seasonal_decompose(ts, model="multiplicative", period=12)
+decomp.plot()
+
+# A tendência revela:
+# - Penetração do flex-fuel (2003-2010): alta
+# - Crise 2015-2016: queda abrupta
+# - Política de preços Petrobras 2013-2022: distorção de demanda
+# - COVID-19 2020: colapso seguido de V-shape recovery
+
+# SARIMA para previsão dos próximos 12 meses
+with warnings.catch_warnings():
+    warnings.simplefilter("ignore")
+    sarima = SARIMAX(ts, order=(1, 1, 1), seasonal_order=(1, 1, 1, 12))
+    res = sarima.fit(disp=False)
+
+forecast = res.get_forecast(steps=12)
+print(forecast.conf_int())
+```
+
+---
+
+### TensorFlow/Keras — LSTM para curva de declínio de produção
+
+```python
+# Modelar e projetar declínio de produção com LSTM
+# Mais robusto que ajuste exponencial simples para campos maduros
+# com recompletações e intervenções operacionais
+
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+from tensorflow import keras
+
+lake = ANPDataLake()
+prod = lake.producao.por_poco(bacia="Campos", start="2010-01")
+
+campo_ts = (
+    prod.groupby(["data", "poco"])["oleo_bbl_d"]
+    .mean().unstack("poco").fillna(0)
+)
+
+v_min, v_max = campo_ts.values.min(), campo_ts.values.max()
+v_norm = (campo_ts.values - v_min) / (v_max - v_min + 1e-8)
+
+def make_sequences(series: np.ndarray, window: int = 12):
+    X, y = [], []
+    for i in range(len(series) - window):
+        X.append(series[i:i + window])
+        y.append(series[i + window])
+    return np.array(X), np.array(y)
+
+seqs  = [make_sequences(v_norm[:, i]) for i in range(v_norm.shape[1])]
+X_all = np.vstack([s[0] for s in seqs])[:, :, np.newaxis]
+y_all = np.concatenate([s[1] for s in seqs])
+
+model = keras.Sequential([
+    keras.layers.LSTM(64, return_sequences=True, input_shape=(12, 1)),
+    keras.layers.LSTM(32),
+    keras.layers.Dense(16, activation="relu"),
+    keras.layers.Dense(1),
+])
+model.compile(optimizer="adam", loss="mse")
+model.fit(X_all, y_all, epochs=30, batch_size=64, validation_split=0.1, verbose=0)
+
+def projetar(historico: np.ndarray, n_meses: int = 24) -> np.ndarray:
+    """Projeta produção futura dado histórico normalizado de 12+ meses."""
+    seq = historico[-12:].copy()
+    proj = []
+    for _ in range(n_meses):
+        p = model.predict(seq[np.newaxis, :, np.newaxis], verbose=0)[0, 0]
+        proj.append(p)
+        seq = np.append(seq[1:], p)
+    return np.array(proj) * (v_max - v_min) + v_min
+```
+
+---
+
+### Idéias de análise para geração de insights de investment banking
+
+| Pergunta | Datasets | Abordagem sugerida |
+|---|---|---|
+| Qual campo terá maior queda de royalties nos próximos 3 anos? | DS14 × DS32 | Declínio LSTM + projeção de royalty yield |
+| Quais distribuidoras têm maior risco de compressão de margem? | DS01 × DS15 × DS21 | Crack spread regional + regressão |
+| O pré-sal canibaliza produção pós-sal? | DS14 por bacia | Decomposição de série + correlação negativa |
+| Quais blocos da rodada recente têm melhor IRR histórico comparável? | DS29 × DS32 × DS14 | HHI + royalty yield + cluster de bacias |
+| O aumento do biodiesel comprimiu a demanda de diesel fóssil? | DS16 × DS17 | Causalidade de Granger (statsmodels) |
+| Qual refinaria tem maior risco de ativo encalhado (stranded asset)? | DS15 × DS17 × DS21 | Mix de derivados + penetração de derivados importados |
+| Postos de qual bandeira têm menor risco de conformidade de combustível? | DS09 × DS01 | PMQC clustering + prêmio de preço |
+| Qual o impacto de um choque de -30% no Brent sobre royalties nacionais? | DS32 × preço Brent externo | Simulação Monte Carlo com GBR |
+| Há arbitragem regional de preço de GLP que não foi capturada pelo mercado? | DS01 (GLP) × DS07 | PCA + Z-score por praça |
+| Qual operador tem a maior exposição a incidentes por barril produzido? | DS33 × DS14 | Ratio análise + série temporal |
 
 ---
 

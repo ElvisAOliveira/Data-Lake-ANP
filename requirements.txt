@@ -2,13 +2,25 @@ pandas>=2.0
 requests>=2.31
 chardet>=5.0
 
-# opcionais para visualização
+# visualização
 matplotlib>=3.7
 seaborn>=0.13
+plotly>=5.18
 
-# opcionais para dados geoespaciais
+# dados geoespaciais
 geopandas>=0.14
 shapely>=2.0
+
+# machine learning — clustering, classificação, regressão
+scikit-learn>=1.3
+xgboost>=2.0
+
+# séries temporais e econometria
+statsmodels>=0.14
+scipy>=1.11
+
+# deep learning — modelos de curva de declínio e forecasting (opcional, pesado)
+tensorflow>=2.15
 
 # desenvolvimento
 pytest>=7.4
