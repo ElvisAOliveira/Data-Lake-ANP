@@ -1,29 +1,36 @@
+# Core — instalado automaticamente com `pip install -e .`
 pandas>=2.0
 requests>=2.31
 chardet>=5.0
 openpyxl>=3.1
 
-# visualização
+# Cache Parquet (opcional — `pip install -e ".[parquet]"` ou `pip install pyarrow`)
+# pyarrow>=14.0
+
+# Visualização (`pip install -e ".[viz]"`)
 matplotlib>=3.7
 seaborn>=0.13
 plotly>=5.18
 
-# dados geoespaciais
+# Dados geoespaciais (`pip install -e ".[geo]"`)
 geopandas>=0.14
 shapely>=2.0
 
-# machine learning — clustering, classificação, regressão
+# Machine learning — GBM, clustering, regressão (`pip install -e ".[ml]"`)
+# Todos os exemplos de ML usam esta stack. Fallback recomendado sem GPU: XGBoost/SARIMA.
 scikit-learn>=1.3
 xgboost>=2.0
 
-# séries temporais e econometria
+# Séries temporais e econometria
 statsmodels>=0.14
 scipy>=1.11
 
-# deep learning — modelos de curva de declínio e forecasting (opcional, pesado)
-tensorflow>=2.15
+# Deep learning (OPCIONAL — pesado, requer GPU para uso prático)
+# Os exemplos 08 e 11 têm fallback automático para GradientBoosting/SARIMA
+# quando TensorFlow não está instalado.
+# tensorflow>=2.15
 
-# desenvolvimento
+# Desenvolvimento
 pytest>=7.4
 ipykernel>=6.0
 jupyter>=1.0

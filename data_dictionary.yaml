@@ -1,0 +1,418 @@
+# Data Dictionary - ANP Data Lake
+# Dicionario de dados canonico por dataset.
+# Cada entrada descreve as colunas normalizadas que o SDK expoe apos limpeza.
+# Formato:
+#   <dataset_id>:
+#     slug: <nome no CKAN>
+#     description: <descricao curta>
+#     reader: lake.<reader_attr>.<method>()
+#     columns:
+#       <nome_normalizado>:
+#         type: <pandas dtype>
+#         unit: <unidade>
+#         description: <significado>
+#         notes: <avisos/armadilhas>  # opcional
+
+DS01_precos:
+  slug: serie-historica-de-precos-de-combustiveis-e-de-glp
+  description: Precos semanais de combustiveis automotivos e GLP no varejo e revenda (1998-atual).
+  reader: lake.precos.get()
+  columns:
+    data:
+      type: datetime64[ns]
+      unit: "-"
+      description: Data da coleta de precos (semana de referencia).
+    regiao:
+      type: category
+      unit: "-"
+      description: Grande regiao geografica (Norte, Nordeste, Centro-Oeste, Sudeste, Sul).
+    uf:
+      type: category
+      unit: "-"
+      description: "Unidade da Federacao (sigla, ex.: SP, RJ)."
+    municipio:
+      type: object
+      unit: "-"
+      description: Municipio onde o preco foi coletado.
+    produto:
+      type: category
+      unit: "-"
+      description: Produto (GASOLINA C, OLEO DIESEL, OLEO DIESEL S10, ETANOL HIDRATADO, GLP).
+    revenda:
+      type: float64
+      unit: "R$/litro (GLP: R$/13 kg)"
+      description: Preco medio de revenda ao consumidor.
+    distribuicao:
+      type: float64
+      unit: R$/litro
+      description: Preco medio de venda pela distribuidora ao revendedor.
+    margem:
+      type: float64
+      unit: R$/litro
+      description: Margem estimada do revendedor (revenda - distribuicao).
+    numero_postos:
+      type: Int32
+      unit: unidades
+      description: Numero de postos pesquisados na amostra.
+
+DS13_producao_estado:
+  slug: producao-de-petroleo-e-gas-natural-por-estado-e-localizacao
+  description: "Producao mensal de petroleo, gas natural e derivados por UF e localizacao (1997-atual)."
+  reader: lake.producao.get()
+  columns:
+    ano:
+      type: Int32
+      unit: "-"
+      description: Ano de referencia.
+    mes:
+      type: Int32
+      unit: "-"
+      description: Mes de referencia (1-12).
+    data:
+      type: datetime64[ns]
+      unit: "-"
+      description: Primeiro dia do mes de referencia (derivado de ano+mes).
+    regiao:
+      type: category
+      unit: "-"
+      description: Grande regiao geografica.
+    uf:
+      type: category
+      unit: "-"
+      description: Unidade da Federacao.
+    localizacao:
+      type: category
+      unit: "-"
+      description: Terra (onshore) ou Mar (offshore).
+    volume:
+      type: float64
+      unit: "m3 (petroleo/LGN) | 1.000 m3 (gas e derivados)"
+      description: Volume produzido no periodo.
+      notes: "Unidade varia por produto - consulte campo 'unidade'."
+    unidade:
+      type: object
+      unit: "-"
+      description: String descritiva da unidade de medida da coluna 'volume'.
+
+DS14_producao_poco:
+  slug: producao-de-petroleo-e-gas-natural-por-poco
+  description: "Producao mensal por poco individual (2005-atual). Granularidade maxima disponivel."
+  reader: lake.producao.por_poco()
+  columns:
+    data:
+      type: datetime64[ns]
+      unit: "-"
+      description: Primeiro dia do mes de producao.
+    campo:
+      type: object
+      unit: "-"
+      description: Nome do campo produtor.
+    poco:
+      type: object
+      unit: "-"
+      description: Identificador/nome do poco.
+    bacia:
+      type: category
+      unit: "-"
+      description: "Bacia sedimentar (Campos, Santos, Solimoes, etc.)."
+    uf:
+      type: category
+      unit: "-"
+      description: Estado onde o poco esta localizado.
+    operador:
+      type: category
+      unit: "-"
+      description: Empresa operadora do poco.
+    localizacao:
+      type: category
+      unit: "-"
+      description: "Terra, Mar ou Pre-Sal."
+    oleo_bbl_d:
+      type: float64
+      unit: bbl/dia
+      description: Producao media diaria de oleo no mes.
+      notes: >
+        2015-2020: arquivos anuais (preamble SIGEP detectado e ignorado automaticamente).
+        2021+: snapshots trimestrais - a frequencia real dos dados nao e mensal,
+        embora o periodo reportado seja o mes. Isso introduz vies em curvas de
+        declinio Arps calculadas com step=1 mes.
+    gas_mm3_d:
+      type: float64
+      unit: Mm3/dia
+      description: Producao media diaria de gas natural no mes.
+    grau_api:
+      type: float64
+      unit: grau API
+      description: Grau API medio do oleo produzido.
+
+DS15_processamento:
+  slug: processamento-de-petroleo-e-producao-de-derivados
+  description: Processamento mensal de petroleo em refinarias e producao de derivados (2000-atual).
+  reader: lake.processamento.nacional()
+  columns:
+    periodo:
+      type: period[M]
+      unit: "-"
+      description: Periodo de referencia (mes).
+    refinaria:
+      type: category
+      unit: "-"
+      description: "Nome da refinaria (REPLAN, REDUC, RLAM, etc.)."
+    produto:
+      type: category
+      unit: "-"
+      description: "Derivado produzido (gasolina A, diesel S10, QAV, etc.)."
+    volume_m3:
+      type: float64
+      unit: m3
+      description: Volume produzido no mes.
+      notes: >
+        Use para calcular crack spread domestico (derivado vs. petroleo processado).
+        DS15 + DS21 (importacoes) determinam a taxa de autoabastecimento por derivado.
+
+DS16_biocombustiveis:
+  slug: producao-de-biocombustiveis
+  description: Producao mensal de biodiesel e etanol por regiao/UF (2005-atual).
+  reader: lake.biocombustiveis.get()
+  columns:
+    ano:
+      type: Int32
+      unit: "-"
+      description: Ano de referencia.
+    mes:
+      type: Int32
+      unit: "-"
+      description: Mes de referencia.
+    data:
+      type: datetime64[ns]
+      unit: "-"
+      description: Primeiro dia do mes.
+    regiao:
+      type: category
+      unit: "-"
+      description: Grande regiao (sempre disponivel).
+    uf:
+      type: category
+      unit: "-"
+      description: Unidade da Federacao. Disponivel apenas para 2005-2023.
+      notes: >
+        A partir de 2024, a ANP publica apenas por Grande Regiao por questoes de
+        confidencialidade dos pequenos produtores. A coluna 'geo_grain' indica
+        'uf' (para registros ate 2023 com UF preenchida) ou 'regiao' (2024+).
+    produto:
+      type: category
+      unit: "-"
+      description: "BIODIESEL, ETANOL ANIDRO ou ETANOL HIDRATADO."
+    volume_m3:
+      type: float64
+      unit: m3
+      description: Volume produzido no mes.
+    geo_grain:
+      type: object
+      unit: "-"
+      description: "Granularidade geografica disponivel para a linha ('uf' ou 'regiao')."
+      notes: >
+        Cheque este campo antes de analises por UF. Comparacoes pre/pos 2024
+        devem ser feitas no nivel de Grande Regiao para consistencia.
+
+DS17_vendas:
+  slug: vendas-de-derivados-de-petroleo-e-biocombustiveis
+  description: "Vendas mensais de derivados de petroleo e biocombustiveis por distribuidora (2000-atual)."
+  reader: lake.vendas.get()
+  columns:
+    periodo:
+      type: period[M]
+      unit: "-"
+      description: Periodo de referencia (mes).
+    uf:
+      type: category
+      unit: "-"
+      description: Estado de venda.
+    produto:
+      type: category
+      unit: "-"
+      description: "Produto (GASOLINA C, OLEO DIESEL S10, etc.)."
+    distribuidora:
+      type: category
+      unit: "-"
+      description: Empresa distribuidora que realizou a venda.
+    volume_m3:
+      type: float64
+      unit: m3
+      description: Volume vendido no mes.
+      notes: >
+        Este e o dado correto de DEMANDA de combustiveis no mercado downstream.
+        Nao confunda com DS18 (movimentacao/logistica), que registra fluxo
+        fisico por modal e pode ter dupla contagem por operacao.
+
+DS18_movimentacao:
+  slug: movimentacao-de-derivados-de-petroleo-e-biocombustiveis
+  description: "Movimentacao fisica de derivados por modal/duto (2004-atual)."
+  reader: lake.logistica.movimentacao()
+  columns:
+    data:
+      type: datetime64[ns]
+      unit: "-"
+      description: Primeiro dia do mes de referencia.
+    uf:
+      type: category
+      unit: "-"
+      description: Estado da movimentacao.
+    produto:
+      type: category
+      unit: "-"
+      description: Produto movimentado.
+    modal:
+      type: category
+      unit: "-"
+      description: "Modal de transporte (Dutoviario, Rodoviario, Ferroviario, Aquaviario)."
+    volume_m3:
+      type: float64
+      unit: m3
+      description: Volume movimentado no mes. Normalizado para m3 (edicoes antigas publicavam em litros).
+      notes: >
+        DS18 registra fluxo fisico LOGISTICO, nao demanda final. Uma carga que
+        passa por dois terminais antes de chegar ao posto aparece duas vezes.
+        USE DS17 para analise de demanda e market share.
+        DS18 e adequado para analise de O-D (origem-destino) e modal share logistico.
+
+DS19_aquaviario:
+  slug: movimentacao-dos-terminais-aquaviarios
+  description: "Movimentacao em terminais aquaviarios portuarios (set/2022-atual)."
+  reader: lake.logistica.aquaviario()
+  columns:
+    data:
+      type: datetime64[ns]
+      unit: "-"
+      description: Primeiro dia do mes de referencia.
+    terminal:
+      type: category
+      unit: "-"
+      description: Nome do terminal aquaviario.
+    produto:
+      type: category
+      unit: "-"
+      description: Produto movimentado.
+    operacao:
+      type: category
+      unit: "-"
+      description: "Tipo de operacao (Recebimento ou Expedicao)."
+    volume_m3:
+      type: float64
+      unit: m3
+      description: Volume movimentado. Arquivo originalmente publicado como XLSX nomeado .csv - o SDK detecta automaticamente via magic bytes.
+
+DS21_comex:
+  slug: importacoes-e-exportacoes
+  description: "Importacoes e exportacoes de petroleo, derivados e biocombustiveis (1997-atual)."
+  reader: lake.comercio_exterior.balanca_comercial()
+  columns:
+    periodo:
+      type: period[M]
+      unit: "-"
+      description: Periodo de referencia.
+    produto:
+      type: category
+      unit: "-"
+      description: "Produto (petroleo, gasolina, diesel, etc.)."
+    operacao:
+      type: category
+      unit: "-"
+      description: Importacao ou Exportacao.
+    volume_m3:
+      type: float64
+      unit: m3
+      description: Volume movimentado no comercio exterior.
+    valor_usd:
+      type: float64
+      unit: US$ FOB
+      description: Valor em dolares FOB.
+
+DS32_participacoes:
+  slug: participacoes-governamentais
+  description: "Royalties e Participacao Especial distribuidos por campo/ente federativo (2009-atual)."
+  reader: lake.participacoes.royalties()
+  columns:
+    ano:
+      type: Int32
+      unit: "-"
+      description: Ano de referencia.
+    mes:
+      type: Int32
+      unit: "-"
+      description: Mes de referencia.
+    data:
+      type: datetime64[ns]
+      unit: "-"
+      description: Primeiro dia do mes.
+    campo:
+      type: object
+      unit: "-"
+      description: Nome do campo produtor (quando disponivel).
+    operador:
+      type: category
+      unit: "-"
+      description: Empresa operadora.
+    bacia:
+      type: category
+      unit: "-"
+      description: Bacia sedimentar.
+    uf:
+      type: category
+      unit: "-"
+      description: Estado beneficiario.
+    municipio:
+      type: object
+      unit: "-"
+      description: Municipio beneficiario (quando aplicavel).
+    valor_rs:
+      type: float64
+      unit: R$
+      description: Valor distribuido no mes.
+    ente:
+      type: object
+      unit: "-"
+      description: "Beneficiario (uniao, estados ou municipios)."
+      notes: >
+        ATENCAO: royalties DS32 sao publicados por ENTE FEDERATIVO (Uniao,
+        estados, municipios), NAO por campo produtor individualmente.
+        Para analise de geracao de caixa por campo use Participacao Especial
+        (pe_campos), que tem granularidade de campo.
+        Nunca use este dataset sozinho para calcular breakeven ou valuation
+        de blocos - complemente com producao DS14.
+
+DS09_pmqc:
+  slug: pmqc-programa-de-monitoramento-da-qualidade-dos-combustiveis
+  description: "Resultados de analises de qualidade de combustiveis - PMQC (2001-atual)."
+  reader: lake.pmqc.taxa_conformidade_por_estado()
+  notes: >
+    ATENCAO CRITICA: os dados abertos do PMQC contem APENAS amostras aprovadas
+    (conformes). Amostras reprovadas sao retidas para uso interno da fiscalizacao.
+    NAO derive taxa de nao-conformidade do mercado a partir deste dataset.
+    Para analise de nao-conformidade, use os relatorios anuais publicados pela ANP em PDF.
+  columns:
+    data:
+      type: datetime64[ns]
+      unit: "-"
+      description: Data da coleta da amostra.
+    uf:
+      type: category
+      unit: "-"
+      description: Estado de coleta.
+    municipio:
+      type: object
+      unit: "-"
+      description: Municipio de coleta.
+    produto:
+      type: category
+      unit: "-"
+      description: Produto analisado.
+    resultado:
+      type: category
+      unit: "-"
+      description: Resultado da analise (CONFORME ou NC - nao-conforme).
+      notes: Apenas CONFORME aparece nos dados abertos (ver nota do dataset).
+    bandeira:
+      type: category
+      unit: "-"
+      description: Bandeira do posto amostrado.

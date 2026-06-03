@@ -22,6 +22,20 @@ from .base import BaseReader
 from ..utils.io import read_anp_csv, read_anp_zip
 
 
+# P1.5 — padrões glob por produto (ANP renomeia periodicamente; o mais específico
+# vence, com fallback para qualquer CSV que contenha o termo-chave no nome).
+_ESTADO_PATTERNS: dict[str, list[str]] = {
+    "petroleo":        ["*petroleo*m3*.csv", "*petroleo*.csv"],
+    "lgn":             ["*lgn*m3*.csv",       "*lgn*.csv"],
+    "gas_natural":     ["*gas*natural*.csv",  "*gas*.csv"],
+    "reinjecao_gas":   ["*reinjecao*.csv",    "*reinjec*.csv"],
+    "queima_perda":    ["*queima*.csv",       "*perda*.csv"],
+    "consumo_proprio": ["*consumo*proprio*.csv", "*consumo*.csv"],
+    "gas_disponivel":  ["*disponivel*.csv",   "*gn*disponivel*.csv"],
+}
+
+# Nomes legados mantidos para compatibilidade de snapshot (não são mais usados
+# diretamente — a resolução via glob é o caminho preferencial agora).
 _ESTADO_FILES = {
     "petroleo":        "producao-petroleo-m3.csv",
     "lgn":             "producao-lgn-m3.csv",
@@ -77,20 +91,13 @@ class ProducaoReader(BaseReader):
             Colunas: ano, mes, data, regiao, uf, localizacao, volume, unidade
         """
         self._require_data()
-        filename = _ESTADO_FILES.get(produto)
-        if not filename:
+        if produto not in _ESTADO_PATTERNS:
             raise ValueError(
                 f"produto='{produto}' inválido. "
-                f"Opções: {list(_ESTADO_FILES)}"
+                f"Opções: {list(_ESTADO_PATTERNS)}"
             )
 
-        path = self._dataset_dir / filename
-        if not path.exists():
-            raise FileNotFoundError(
-                f"Arquivo não encontrado: {path}\n"
-                "Execute ANPDataLake.download() para baixar os dados."
-            )
-
+        path = self._resolve_estado_file(produto)
         df = read_anp_csv(path)
         df = self._clean_estado(df, produto)
 
@@ -222,11 +229,8 @@ class ProducaoReader(BaseReader):
         frames = []
         for path in sorted(files):
             try:
-                df = (
-                    read_anp_zip(path)
-                    if path.suffix.lower() == ".zip"
-                    else read_anp_csv(path)
-                )
+                # P1.6 — usa loader com detecção dinâmica de cabeçalho
+                df = self._load_poco_df(path)
                 frames.append(self._clean_poco(df))
             except Exception as exc:
                 import warnings
@@ -249,6 +253,78 @@ class ProducaoReader(BaseReader):
         return df.reset_index(drop=True)
 
     # ── Internos ───────────────────────────────────────────────────────────
+
+    def _resolve_estado_file(self, produto: str) -> Path:
+        """P1.5 — resolve o arquivo DS13 para 'produto' via glob, com fallback."""
+        import warnings
+        for pattern in _ESTADO_PATTERNS.get(produto, []):
+            matches = sorted(self._dataset_dir.glob(pattern))
+            if matches:
+                if len(matches) > 1:
+                    warnings.warn(
+                        f"DS13/{produto}: múltiplos arquivos encontrados "
+                        f"({[m.name for m in matches]}); usando {matches[0].name}.",
+                        stacklevel=4,
+                    )
+                return matches[0]
+        # fallback legado
+        legacy = self._dataset_dir / _ESTADO_FILES.get(produto, "")
+        if legacy.exists():
+            return legacy
+        raise FileNotFoundError(
+            f"Arquivo DS13 para produto='{produto}' não encontrado em "
+            f"{self._dataset_dir}.\nExecute lake.download() para baixar os dados."
+        )
+
+    def _load_poco_df(self, path: Path) -> pd.DataFrame:
+        """P1.6 — carrega um arquivo DS14 detectando e pulando preâmbulo SIGEP."""
+        import io
+
+        if path.suffix.lower() == ".zip":
+            import zipfile
+            frames = []
+            with zipfile.ZipFile(path) as zf:
+                for name in zf.namelist():
+                    if name.lower().endswith(".csv"):
+                        with zf.open(name) as f:
+                            raw = f.read()
+                        frames.append(self._parse_poco_csv(raw, name))
+            return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
+
+        raw = path.read_bytes()
+        return self._parse_poco_csv(raw, path.name)
+
+    @staticmethod
+    def _parse_poco_csv(raw: bytes, filename: str) -> pd.DataFrame:
+        """Detecta a linha de cabeçalho em arquivos DS14 (preamble SIGEP 2015–2020)."""
+        import chardet as _chardet
+        enc = _chardet.detect(raw[:32768]).get("encoding") or "utf-8"
+        try:
+            text = raw.decode(enc, errors="replace")
+        except Exception:
+            text = raw.decode("latin-1", errors="replace")
+
+        lines = text.splitlines()
+        # A linha de cabeçalho contém "Período" ou "Poco" ou "Poco" (sem acento).
+        # O preâmbulo SIGEP vem antes — é texto livre sem pipe/ponto-e-vírgula regular.
+        header_row = 0
+        for i, line in enumerate(lines):
+            if any(kw in line for kw in ("Período", "Poco", "Poço", "Campo", "Bacia")):
+                header_row = i
+                break
+
+        import io
+        import pandas as pd
+        from ..utils.io import _sniff_separator, _ANP_CSV_DEFAULTS
+
+        body = "\n".join(lines[header_row:])
+        sep = _sniff_separator(body.encode(enc, errors="replace"), enc)
+        params = {**_ANP_CSV_DEFAULTS, "sep": sep, "encoding": enc}
+        try:
+            return pd.read_csv(io.StringIO(body), **params)
+        except Exception:
+            params["encoding"] = "latin-1"
+            return pd.read_csv(io.StringIO(body), **params)
 
     def _clean_estado(self, df: pd.DataFrame, produto: str) -> pd.DataFrame:
         rename = {

@@ -221,4 +221,15 @@ class BiocombustiveisReader(BaseReader):
             if col in df.columns:
                 df[col] = df[col].str.strip().str.upper().astype("category")
 
+        # P2.14 — granularidade geográfica disponível por período:
+        # até 2023: UF + Grande Região; de 2024 em diante: apenas Grande Região
+        if "data" in df.columns and "ano" in df.columns:
+            has_uf = "uf" in df.columns and df["uf"].notna().any()
+            year_max = int(df["ano"].dropna().max()) if df["ano"].notna().any() else 0
+            df["geo_grain"] = "regiao"
+            if has_uf:
+                # marca linhas até 2023 que tenham UF como granularidade UF
+                mask_has_uf = df["uf"].notna() & (df["ano"].fillna(0) <= 2023)
+                df.loc[mask_has_uf, "geo_grain"] = "uf"
+
         return df

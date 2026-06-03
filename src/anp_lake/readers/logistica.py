@@ -188,12 +188,24 @@ class LogisticaReader(BaseReader):
         self,
         produto: str = "ÓLEO DIESEL",
         uf: str | list[str] | None = None,
+        segmentos_distribuicao: list[str] | None = None,
     ) -> pd.DataFrame:
         """Relação capacidade/fluxo (dias de cobertura) por UF.
 
         Combina tancagem (DS06) com movimentação (DS18) para estimar
         quantos dias de estoque cada estado suporta sem reabastecimento.
-        Útil para identificar UFs com risco de desabastecimento.
+
+        Parameters
+        ----------
+        segmentos_distribuicao:
+            P2.11 — filtra a tancagem por segmento, para isolar apenas a
+            capacidade de distribuição varejista. Valores típicos: ``"TERMINAL"``,
+            ``"BASES DO RAMO"``, ``"BASE DE DISTRIBUIÇÃO"``.
+            Se ``None`` (default), usa toda a tancagem — **atenção**: inclui
+            plantas de etanol, refinarias e polos de gás, o que superestima
+            a capacidade efetiva de distribuição de combustíveis automotivos.
+            Passe ``segmentos_distribuicao=["TERMINAL", "BASE DE DISTRIBUIÇÃO"]``
+            para uma estimativa mais próxima da realidade.
 
         Returns
         -------
@@ -208,6 +220,11 @@ class LogisticaReader(BaseReader):
             raise ValueError("Dados de tancagem (DS06) insuficientes ou colunas ausentes.")
         if mov.empty or "uf" not in mov.columns or "volume_m3" not in mov.columns:
             raise ValueError("Dados de movimentação (DS18) insuficientes ou colunas ausentes.")
+
+        # P2.11 — filtro de segmento (opcional) para excluir tancagem não-varejista
+        if segmentos_distribuicao and "segmento" in tanc.columns:
+            segs_upper = [s.upper() for s in segmentos_distribuicao]
+            tanc = tanc[tanc["segmento"].str.upper().isin(segs_upper)]
 
         tanc_uf = tanc.groupby("uf")["capacidade_m3"].sum().rename("capacidade_m3")
         mov_uf  = mov.groupby("uf")["volume_m3"].mean().rename("mov_mensal_m3")
@@ -262,14 +279,18 @@ class LogisticaReader(BaseReader):
             "Produto": "produto",
             "Capacidade Total (m³)": "capacidade_m3",
             "Capacidade (m³)": "capacidade_m3",
+            # P2.11 — segmento presente em algumas edições
+            "Segmento": "segmento", "Tipo de Instalação": "segmento",
         }
         df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
         if "data" in df.columns:
             df["data"] = pd.to_datetime(df["data"], errors="coerce")
         if "capacidade_m3" in df.columns:
             df["capacidade_m3"] = pd.to_numeric(df["capacidade_m3"], errors="coerce")
-        if "uf" in df.columns:
-            df["uf"] = df["uf"].astype("category")
+        for col in ("uf", "produto", "segmento"):
+            if col in df.columns:
+                df[col] = df[col].astype("category")
+        df.attrs["unit"] = "m³"
         return df
 
     def _clean_terminais(self, df: pd.DataFrame) -> pd.DataFrame:
@@ -293,17 +314,25 @@ class LogisticaReader(BaseReader):
             "Competência": "data", "Data": "data",
             "UF": "uf", "Estado": "uf",
             "Produto": "produto",
-            "Volume (m³)": "volume_m3", "Volume": "volume_m3",
+            "Volume (m³)": "volume_m3", "Volume (m3)": "volume_m3",
+            "Volume": "volume_m3",
+            # P2.12 — DS18 publica volumes em litros em algumas edições
+            "Volume (l)": "_volume_litros", "Volume (litros)": "_volume_litros",
             "Modal": "modal",
         }
         df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
         if "data" in df.columns:
             df["data"] = pd.to_datetime(df["data"], errors="coerce")
-        if "volume_m3" in df.columns:
+        # P2.12 — normaliza litros → m³ (1 m³ = 1 000 litros)
+        if "_volume_litros" in df.columns:
+            df["volume_m3"] = pd.to_numeric(df["_volume_litros"], errors="coerce") / 1_000
+            df = df.drop(columns=["_volume_litros"])
+        elif "volume_m3" in df.columns:
             df["volume_m3"] = pd.to_numeric(df["volume_m3"], errors="coerce")
         for col in ("produto", "uf", "modal"):
             if col in df.columns:
                 df[col] = df[col].astype("category")
+        df.attrs["unit"] = "m³"
         return df
 
     def _clean_aquaviario(self, df: pd.DataFrame) -> pd.DataFrame:

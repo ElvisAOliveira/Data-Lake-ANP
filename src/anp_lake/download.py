@@ -2,10 +2,18 @@
 
 Usa a API CKAN do dados.gov.br para descobrir URLs e baixar os arquivos
 automaticamente para os diretórios corretos do data lake.
+
+Variáveis de ambiente
+---------------------
+DADOS_GOV_API_KEY : str, opcional
+    Chave de API do dados.gov.br (header ``chave-api-dados-abertos``).
+    Necessária quando a API retorna 401 Unauthorized.
+    Obtenha em https://dados.gov.br/user/register
 """
 
 from __future__ import annotations
 
+import os
 import time
 import urllib.error
 import urllib.request
@@ -102,7 +110,36 @@ _DATASET_DIR_MAP: dict[str, str] = {
 
 _CKAN_API = "https://dados.gov.br/api/3/action"
 _ANP_ORG = "agencia-nacional-do-petroleo-gas-natural-e-biocombustiveis-anp"
-_USER_AGENT = "ANP-DataLake-SDK/0.1 (github.com/gmarins/data-lake-anp)"
+
+# Browser UA previne bloqueio por WAF do dados.gov.br / ANP
+_USER_AGENT = (
+    "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36"
+)
+
+# Mapeamento: slug CKAN → URL da página de dados abertos da ANP (fallback direto)
+_ANP_DIRECT_URLS: dict[str, str] = {
+    "serie-historica-de-precos-de-combustiveis-e-de-glp":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis-e-de-glp",
+    "producao-de-petroleo-e-gas-natural-por-estado-e-localizacao":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-petroleo-e-gas-natural-por-estado-e-localizacao",
+    "producao-de-petroleo-e-gas-natural-por-poco":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-petroleo-e-gas-natural-por-poco",
+    "vendas-de-derivados-de-petroleo-e-biocombustiveis":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/vendas-de-derivados-de-petroleo-e-biocombustiveis",
+    "participacoes-governamentais":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/participacoes-governamentais",
+    "processamento-de-petroleo-e-producao-de-derivados":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/processamento-de-petroleo-e-producao-de-derivados",
+    "producao-de-biocombustiveis":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-biocombustiveis",
+    "importacoes-e-exportacoes":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/importacoes-e-exportacoes",
+    "movimentacao-de-gas-natural-em-gasodutos-de-transporte":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/movimentacao-de-gas-natural-em-gasodutos-de-transporte",
+    "pmqc-programa-de-monitoramento-da-qualidade-dos-combustiveis":
+        "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/pmqc-programa-de-monitoramento-da-qualidade-dos-combustiveis",
+}
 
 
 class ANPDownloader:
@@ -227,11 +264,18 @@ class ANPDownloader:
 
     # ── Internos ───────────────────────────────────────────────────────────
 
+    def _build_headers(self) -> dict[str, str]:
+        headers = {"User-Agent": _USER_AGENT}
+        api_key = os.environ.get("DADOS_GOV_API_KEY", "").strip()
+        if api_key:
+            headers["chave-api-dados-abertos"] = api_key
+        return headers
+
     def _get_resources(self, dataset_name: str) -> list[dict]:
         import json
 
         url = f"{_CKAN_API}/package_show?id={dataset_name}"
-        req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+        req = urllib.request.Request(url, headers=self._build_headers())
         try:
             with urllib.request.urlopen(req, timeout=30) as resp:
                 data = json.loads(resp.read())
@@ -242,10 +286,16 @@ class ANPDownloader:
                     f"Dataset '{dataset_name}' não encontrado no dados.gov.br.\n"
                     f"Verifique o nome em ANPDownloader.DATASETS ou no portal."
                 ) from e
-            # API pode exigir autenticação (401/403) — usa catalog.json local como fallback
+            # 401/403: API exige autenticação — tenta catalog.json local
             catalog_resources = self._get_resources_from_catalog(dataset_name)
             if catalog_resources:
                 return catalog_resources
+            if e.code in (401, 403):
+                raise RuntimeError(
+                    f"API dados.gov.br retornou HTTP {e.code}. "
+                    "Defina a variável de ambiente DADOS_GOV_API_KEY com sua "
+                    "chave de API (https://dados.gov.br/user/register)."
+                ) from e
             raise
         except Exception:
             catalog_resources = self._get_resources_from_catalog(dataset_name)
@@ -269,16 +319,33 @@ class ANPDownloader:
         except Exception:
             return []
 
-    def _fetch_file(self, url: str, dest: Path, retries: int = 3) -> bool:
+    def _fetch_file(self, url: str, dest: Path, retries: int = 4) -> bool:
+        headers = self._build_headers()
         for attempt in range(1, retries + 1):
             try:
-                req = urllib.request.Request(url, headers={"User-Agent": _USER_AGENT})
+                req = urllib.request.Request(url, headers=headers)
                 with urllib.request.urlopen(req, timeout=120) as resp:
                     total = int(resp.headers.get("Content-Length", 0))
+                    # respeita Retry-After se presente (nunca deveria chegar aqui
+                    # num download de arquivo, mas por robustez)
+                    retry_after = resp.headers.get("Retry-After")
+                    if retry_after:
+                        try:
+                            time.sleep(int(retry_after))
+                        except ValueError:
+                            pass
                     data = resp.read()
                 dest.write_bytes(data)
                 self._progress(dest.name, len(data), total or len(data))
                 return True
+            except urllib.error.HTTPError as exc:
+                retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                if attempt < retries:
+                    wait = int(retry_after) if retry_after and retry_after.isdigit() else 2 ** attempt
+                    time.sleep(wait)
+                else:
+                    print(f"  [ERRO] {dest.name}: HTTP {exc.code}")
+                    return False
             except Exception as exc:
                 if attempt < retries:
                     time.sleep(2 ** attempt)

@@ -31,6 +31,10 @@ Uso rápido
 """
 
 from .client import ANPDataLake
+
+# Alias de conveniência — ambos os nomes são suportados
+Lake = ANPDataLake
+
 from . import metrics
 from . import analysis
 from . import catalog
@@ -52,6 +56,7 @@ __author__ = "Data Lake ANP"
 
 __all__ = [
     "ANPDataLake",
+    "Lake",
     "PrecosReader",
     "ProducaoReader",
     "VendasReader",

@@ -853,6 +853,174 @@ O estado de sincronização é salvo em `data/.anp_state.json` — não modifiqu
 
 ---
 
+## Armadilhas semânticas — leia antes de analisar
+
+Esta seção documenta casos onde os dados são tecnicamente corretos mas semanticamente enganosos.
+Ignorar estas armadilhas leva a conclusões erradas mesmo com código perfeito.
+
+---
+
+### T1 — Royalties DS32: por ente federativo, não por campo
+
+**Sintoma:** Tentativa de calcular royalty yield por campo a partir de `lake.participacoes.royalties()`.
+
+**Causa:** DS32 distribui valores por beneficiário (União, estados, municípios). A coluna `campo`
+existe apenas em algumas edições e representa o campo *de onde* o petróleo veio, não um detalhamento
+fiscal por campo.
+
+**Correto:**
+- Para análise de geração de caixa **por campo**: use `lake.participacoes.participacao_especial()`
+  (PE), que tem granularidade de campo.
+- Para valuation de blocos: combine PE (DS32) com produção DS14 para calcular yield histórico
+  e projetar fluxo.
+
+```python
+# ERRADO: royalties agregados não são por campo
+roy = lake.participacoes.royalties()  # por ente, não por campo
+
+# CORRETO: Participação Especial tem granularidade de campo
+pe = lake.participacoes.participacao_especial(tipo="campos")
+```
+
+---
+
+### T2 — DS14 (produção por poço): snapshots trimestrais de 2021 em diante
+
+**Sintoma:** Curva de declínio Arps com step mensal produz taxa de declínio subestimada para
+dados pós-2020.
+
+**Causa:** A partir de 2021, a ANP publica arquivos mensais mas com dados que representam
+snapshots trimestrais — o mesmo valor de produção aparece repetido por 3 meses consecutivos.
+
+**Consequência:** `decline_fit()` com `step=1 mês` ajusta uma curva sobre valores constantes
+por trimestre, gerando taxa de declínio ~3× menor que a real.
+
+**Correto:**
+- Use frequência trimestral (`freq="QE"`) para dados 2021+.
+- Ou aplique `df.resample("QE").mean()` antes do ajuste.
+- A coluna `geo_grain` não se aplica aqui, mas verifique o campo `localizacao` — os arquivos
+  2021+ são separados por `Terra`, `Mar` e `Pré-Sal`.
+
+```python
+# Para curvas de declínio com dados pós-2020
+df_poco = lake.producao.por_poco(bacia="Campos", start="2021-01")
+df_trim = df_poco.groupby(["campo", pd.Grouper(key="data", freq="QE")])["oleo_bbl_d"].mean()
+# → agora aplique decline_fit com step=1 trimestre
+```
+
+---
+
+### T3 — DS18 vs DS17: logística ≠ demanda
+
+**Sintoma:** Série de DS18 (`lake.logistica.movimentacao()`) usada como proxy de consumo de
+combustíveis, resultando em valores ~2–4× maiores que DS17.
+
+**Causa:** DS18 registra movimentação **física por modal** — o mesmo volume pode ser contado
+múltiplas vezes ao passar por terminais intermediários antes de chegar ao posto. É uma métrica
+de **fluxo logístico**, não de demanda final.
+
+**Correto:**
+- **Demanda e market share:** use DS17 (`lake.vendas.get()`).
+- **Análise O-D (origem-destino) e modal share logístico:** use DS18.
+
+```python
+# Demanda de diesel por UF
+demanda = lake.vendas.get(produto="ÓLEO DIESEL S10", start="2023-01")
+
+# Fluxo logístico (não usar como demanda)
+fluxo = lake.logistica.movimentacao(produto="ÓLEO DIESEL S10")
+```
+
+---
+
+### T4 — DS06 tancagem: inclui capacidade não-varejista
+
+**Sintoma:** `days_of_cover()` retorna valores de cobertura muito altos (>60 dias) para alguns
+estados, especialmente PR, GO e MT.
+
+**Causa:** DS06 soma toda a tancagem: postos varejistas, terminais de distribuição, plantas de
+etanol, refinarias e polos de gás. Em estados com grande produção de etanol (PR, GO), a
+capacidade de armazenagem de usinas domina a soma, inflando artificialmente a métrica.
+
+**Correto:** Passe `segmentos_distribuicao` para filtrar apenas infraestrutura de distribuição:
+
+```python
+# SEM filtro — inclui usinas de etanol, refinarias, polos de gás (superestimado)
+doc = lake.logistica.days_of_cover("ÓLEO DIESEL")
+
+# COM filtro — apenas terminais e bases de distribuição (mais realista)
+doc = lake.logistica.days_of_cover(
+    "ÓLEO DIESEL",
+    segmentos_distribuicao=["TERMINAL", "BASE DE DISTRIBUIÇÃO", "BASES DO RAMO"],
+)
+```
+
+---
+
+### T5 — DS12 unidade: m³ em DS06/DS07, litros em edições antigas de DS18
+
+**Causa:** A ANP mudou a unidade de DS18 de litros para m³ em algumas republicações.
+O SDK detecta a coluna `Volume (l)` e converte automaticamente para m³ (÷ 1.000).
+
+**Como verificar:** O atributo `df.attrs["unit"]` é `"m³"` após limpeza pelo SDK.
+
+---
+
+### T6 — DS16 biocombustíveis: quebra de série em 2024
+
+**Sintoma:** Série por UF termina abruptamente em dezembro/2023.
+
+**Causa:** A partir de 2024, a ANP publica apenas por Grande Região para proteger a
+confidencialidade de pequenos produtores de etanol.
+
+**Como detectar:** A coluna `geo_grain` indica `"uf"` para registros 2005–2023 com UF
+preenchida, e `"regiao"` para 2024+.
+
+```python
+df = lake.biocombustiveis.get(produto="ETANOL HIDRATADO")
+print(df.groupby("geo_grain")["ano"].agg(["min", "max"]))
+# geo_grain  min    max
+# regiao     2005   2026  ← série completa por região
+# uf         2005   2023  ← UF disponível apenas até 2023
+
+# Compare pré/pós 2024 apenas no nível de Grande Região
+serie_sp_proxy = df[df["regiao"] == "SUDESTE"]  # não filtre por uf após 2023
+```
+
+---
+
+### T7 — PMQC: apenas amostras conformes nos dados abertos
+
+**Sintoma:** Cálculo de `taxa_conformidade_pct` retorna sempre ~98–100%.
+
+**Causa:** Os dados abertos do PMQC contêm **apenas** amostras aprovadas. Amostras
+reprovadas são retidas para uso interno da fiscalização.
+
+**Regra:** Nunca calcule taxa de adulteração/não-conformidade a partir do PMQC aberto.
+Para análise de adulteração, use os **Relatórios Anuais de Qualidade** publicados pela
+ANP em PDF.
+
+---
+
+### T8 — LSTM/Deep Learning: use GBM ou SARIMA como fallback obrigatório
+
+Modelos LSTM para forecasting de produção e demanda são válidos apenas com histórico
+≥ 5 anos e séries sem quebras estruturais (mudanças regulatórias, pandemia). Para
+análises operacionais ou quando `tensorflow` não está disponível:
+
+```python
+# Fallback recomendado: GradientBoosting + walk-forward
+try:
+    from tensorflow import keras
+    # ... modelo LSTM
+except ImportError:
+    from sklearn.ensemble import GradientBoostingRegressor
+    from sklearn.model_selection import TimeSeriesSplit
+    # use analysis.ts_features() → GBM (exemplo completo em examples/13_painel_correlacao_ml.py)
+```
+
+---
+
 ## Convenções e qualidade dos dados
 
 ### Formatos de arquivo suportados
@@ -861,25 +1029,43 @@ O SDK suporta os quatro formatos publicados pela ANP:
 
 | Formato | Função | Notas |
 |---|---|---|
-| `.csv` | `read_anp_csv()` | Encoding detectado por `chardet`; sep=`;`, decimal=`,` |
+| `.csv` | `read_anp_csv()` | Encoding detectado por `chardet`; separador detectado automaticamente (`;` ou `,`) |
 | `.zip` | `read_anp_zip()` | Decompressão in-memory; concatena todos os CSVs internos |
 | `.xlsx` / `.xls` | `read_anp_xlsx()` | Multi-aba: abas não-vazias são concatenadas; requer `openpyxl` |
 | `.json` | `read_anp_json()` | Normaliza arrays raiz ou aninhados (`data`, `records`, etc.) |
+| `.csv` (XLSX disfarçado) | `read_anp_csv()` | DS19: magic bytes `PK\x03\x04` detectados; roteado para `read_anp_xlsx` automaticamente |
 
-Use `read_anp_file(path)` para dispatch automático baseado na extensão.
+Use `read_anp_file(path)` para dispatch automático baseado na extensão e magic bytes.
 
 **DS02 (Ações de Fiscalização)** e **DS41 (Prestadores de Serviços)** são publicados exclusivamente em XLSX. Os readers correspondentes (`lake.fiscalizacao.autuacoes()` e `lake.pesquisa.prestadores_servicos()`) já tratam esses formatos corretamente.
 
-### Encoding dos CSVs
+### Encoding e dialeto dos CSVs
 - A maioria dos arquivos ANP usa **ISO-8859-1 (Latin-1)** ou **UTF-8**
 - O `read_anp_csv()` detecta automaticamente o encoding via `chardet`
-- Separador: **ponto-e-vírgula** (`;`)
+- Separador: **ponto-e-vírgula** (`;`) na maioria; DS06/DS07/DS18 usam **vírgula** (`,`) em algumas edições — o SDK usa sniffer automático
 - Decimal: **vírgula** (`,`)
 - Formato de data: `DD/MM/AAAA` (diário) ou `MM/AAAA` (mensal)
 
+### Download e autenticação
+
+A API CKAN do dados.gov.br requer autenticação desde 2024. O downloader usa esta ordem de fallback:
+
+1. **API CKAN com chave** (se `DADOS_GOV_API_KEY` definida)
+2. **API CKAN sem chave** (pode retornar HTTP 401)
+3. **catalog.json local** (fallback offline, URLs pré-cadastradas)
+
+```bash
+# Obtenha sua chave em https://dados.gov.br/user/register
+export DADOS_GOV_API_KEY="sua-chave-aqui"
+python -c "from anp_lake import ANPDataLake; ANPDataLake().download('vendas-de-derivados-de-petroleo-e-biocombustiveis')"
+```
+
+O SDK usa automaticamente um User-Agent de browser para evitar bloqueio por WAF,
+e respeita o header `Retry-After` com backoff exponencial (2s, 4s, 8s, 16s).
+
 ### Defasagem temporal
 - Dados mensais padrão: publicados **até o último dia do mês seguinte** (~30 dias de lag)
-- Produção por poço (DS14): **2 meses** de defasagem
+- Produção por poço (DS14): **2 meses** de defasagem; 2021+ são snapshots trimestrais (ver T2)
 - PMQC (DS09): **30–60 dias** após o período de coleta
 - Multas (DS08): publicação **anual** ao final do ano fiscal
 
@@ -891,12 +1077,12 @@ Use `read_anp_file(path)` para dispatch automático baseado na extensão.
 ### Agregação regional (DS16 — Biocombustíveis)
 - A partir de 2024, dados de biocombustíveis são publicados **apenas por Grande Região**
 - Dados por UF e produtor disponíveis apenas para 2005–2023
-- Isso é intencional: proteção de confidencialidade de pequenos produtores
+- Use a coluna `geo_grain` para detectar a granularidade disponível por linha (ver T6)
 
 ### PMQC — interpretação correta
 - Os dados abertos do PMQC contêm **apenas amostras aprovadas**
 - Amostras reprovadas são retidas para uso interno da fiscalização
-- Não use este dataset para inferir taxa de não-conformidade do mercado
+- Não use este dataset para inferir taxa de não-conformidade do mercado (ver T7)
 
 ---
 
