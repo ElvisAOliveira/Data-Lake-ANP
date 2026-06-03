@@ -1,0 +1,29 @@
+{
+  "dataset": "Autorizações de Gás Natural",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-autorizacoes-gas-natural",
+  "description": "Listagem de autorizações para construção e operação de instalações de transporte de gás natural (gasodutos, compressores, unidades de tratamento). Última atualização: abr/2025.",
+  "update_frequency": "Anual",
+  "resources": [
+    {
+      "name": "Autorizações de Construção e Operação — Gás Natural (CSV)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/agn/autorizacoes-construcao-operacao-gas-natural.csv",
+      "format": "CSV",
+      "period": "histórico–2025",
+      "updated": "2025-04-02"
+    },
+    {
+      "name": "Autorizações de Construção e Operação — Gás Natural (XLSX)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/agn/autorizacoes-construcao-operacao-gas-natural.xlsx",
+      "format": "XLSX",
+      "period": "histórico–2025",
+      "updated": "2025-04-02"
+    },
+    {
+      "name": "Metadados — Autorizações de Gás Natural",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/agn/metadados-autorizacoes-gas-natural.pdf",
+      "format": "PDF",
+      "period": null,
+      "updated": "2025-04"
+    }
+  ]
+}

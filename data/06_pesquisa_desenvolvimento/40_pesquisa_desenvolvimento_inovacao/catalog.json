@@ -1,0 +1,42 @@
+{
+  "dataset": "Pesquisa, Desenvolvimento e Inovação (PD&I)",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-pesquisa-e-desenvolvimento-e-inovacao-pd-i",
+  "description": "Dados da cláusula de P&D (Art. 5º, Inciso X da Lei 9.478/1997) — obrigações e investimentos realizados pelas empresas petrolíferas em P&D, programa PRH-ANP e unidades credenciadas. Base legal: Art. 49 da Lei 9.478/1997.",
+  "update_frequency": "Trimestral",
+  "resources": [
+    {
+      "name": "Obrigações de Investimento em PD&I por Empresa",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pdi/obrigacoes-investimento-pdi-empresa.csv",
+      "format": "CSV",
+      "period": "atual",
+      "updated": "2026-03"
+    },
+    {
+      "name": "Investimentos do PRH-ANP (Programa de Recursos Humanos)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pdi/investimentos-prh-anp.csv",
+      "format": "CSV",
+      "period": "histórico",
+      "updated": "2026-01"
+    },
+    {
+      "name": "Unidades de Pesquisa Credenciadas",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pdi/unidades-pesquisa-credenciadas.csv",
+      "format": "CSV",
+      "period": "atual",
+      "updated": "2025-11"
+    },
+    {
+      "name": "Projetos RT 3-2015",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pdi/projetos-rt-3-2015.csv",
+      "format": "CSV",
+      "period": "vigência RT 3/2015",
+      "updated": "2026-02"
+    },
+    {
+      "name": "Projetos RT 5-2005",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pdi/projetos-rt-5-2005.csv",
+      "format": "CSV",
+      "period": "vigência RT 5/2005"
+    }
+  ]
+}

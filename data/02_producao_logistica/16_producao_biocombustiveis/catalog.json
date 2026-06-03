@@ -1,0 +1,36 @@
+{
+  "dataset": "Produção de Biocombustíveis",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-biocombustiveis",
+  "description": "Dados mensais de produção de biodiesel e etanol (anidro e hidratado) por região e, até 2023, por estado e produtor. A partir de 2024, publicado apenas em nível regional por razões de confidencialidade empresarial.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Produção de Biodiesel por Usina e UF (2005–2023)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pb/producao-biodiesel-2005-2023.csv",
+      "format": "CSV",
+      "period": "2005-2023"
+    },
+    {
+      "name": "Produção de Biodiesel por Região (2024–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pb/producao-biodiesel-regiao-2024-atual.csv",
+      "format": "CSV",
+      "period": "2024-2026",
+      "updated": "2026-05-20"
+    },
+    {
+      "name": "Produção de Etanol Anidro (2012–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pb/producao-etanol-anidro.csv",
+      "format": "CSV",
+      "period": "2012-2026",
+      "updated": "2026-05-20"
+    },
+    {
+      "name": "Produção de Etanol Hidratado (2012–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pb/producao-etanol-hidratado.csv",
+      "format": "CSV",
+      "period": "2012-2026",
+      "updated": "2026-05-20"
+    }
+  ],
+  "notes": "A partir de 2024, dados de biodiesel são publicados apenas por Grande Região (não por empresa/UF) para proteger informações comercialmente sensíveis de pequenos produtores. Campos: Ano, Mês, Região, UF (até 2023), Produtor (até 2023), Volume (m³)."
+}

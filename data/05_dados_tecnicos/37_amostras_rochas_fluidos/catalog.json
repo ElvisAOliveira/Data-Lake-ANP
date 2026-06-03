@@ -1,0 +1,51 @@
+{
+  "dataset": "Amostras de Rochas e Fluidos",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/amostras-de-rochas-e-fluidos",
+  "description": "Catálogo de amostras físicas de rocha, sedimento e fluido extraídas de poços e fundo oceânico das bacias sedimentares brasileiras, sob custódia da ANP. Inclui 7 tipos de amostra com arquivos CSV anuais (2015–2026).",
+  "update_frequency": "Anual",
+  "resources": [
+    {
+      "name": "Testemunhos de Calha (2015–2026, CSV anuais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/amostras-de-rochas-e-fluidos",
+      "format": "CSV",
+      "period": "2015-2026"
+    },
+    {
+      "name": "Testemunhos em Células (2015–2026, CSV anuais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/amostras-de-rochas-e-fluidos",
+      "format": "CSV",
+      "period": "2015-2026"
+    },
+    {
+      "name": "Testemunhos em Plugues (2015–2026, CSV anuais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/amostras-de-rochas-e-fluidos",
+      "format": "CSV",
+      "period": "2015-2026"
+    },
+    {
+      "name": "Testemunhos Laterais (2015–2026, CSV anuais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/amostras-de-rochas-e-fluidos",
+      "format": "CSV",
+      "period": "2015-2026"
+    },
+    {
+      "name": "Fluidos (2015–2026, CSV anuais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/amostras-de-rochas-e-fluidos",
+      "format": "CSV",
+      "period": "2015-2026"
+    },
+    {
+      "name": "Lâminas Bioestratigráficas (2015–2026, CSV anuais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/amostras-de-rochas-e-fluidos",
+      "format": "CSV",
+      "period": "2015-2026"
+    },
+    {
+      "name": "Seções Polidas (2015–2026, CSV anuais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/amostras-de-rochas-e-fluidos",
+      "format": "CSV",
+      "period": "2015-2026"
+    }
+  ],
+  "notes": "Acesso físico às amostras requer SAA (Solicitação de Acesso a Amostras) com taxas de recuperação de custos. Base regulatória: Resolução ANP 71/2014. Campos: Código Amostra, Tipo, Poço, Bacia, Profundidade (m), Formação Geológica, Status."
+}

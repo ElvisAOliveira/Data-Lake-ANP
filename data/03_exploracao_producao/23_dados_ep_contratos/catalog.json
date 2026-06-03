@@ -1,0 +1,39 @@
+{
+  "dataset": "Gestão de Contratos de Exploração e Produção",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/gestao-contratos-exploracao-producao-dados-e-p",
+  "description": "Documentação completa de contratos de E&P — poços exploratórios ativos e concluídos, concessões, blocos, operadores, histórico de descobertas e declarações de comercialidade. Acesso via Sistema CDP.",
+  "update_frequency": "Contínua",
+  "resources": [
+    {
+      "name": "Poços Exploratórios (Ativos e Concluídos) — Sistema CDP",
+      "url": "https://cdp.anp.gov.br/ords/r/cdp_apex/consulta-dados-publicos-cdp/",
+      "format": "CSV",
+      "period": "histórico–atual"
+    },
+    {
+      "name": "Concessões e Blocos Ativos — Sistema CDP",
+      "url": "https://cdp.anp.gov.br/ords/r/cdp_apex/consulta-dados-publicos-cdp/",
+      "format": "CSV",
+      "period": "atual"
+    },
+    {
+      "name": "Poços com Indicações de Hidrocarbonetos — Sistema CDP",
+      "url": "https://cdp.anp.gov.br/ords/r/cdp_apex/consulta-dados-publicos-cdp/",
+      "format": "CSV",
+      "period": "histórico–atual"
+    },
+    {
+      "name": "Declarações de Comercialidade — Sistema CDP",
+      "url": "https://cdp.anp.gov.br/ords/r/cdp_apex/consulta-dados-publicos-cdp/",
+      "format": "CSV",
+      "period": "histórico–atual"
+    },
+    {
+      "name": "Metadados Gerais E&P",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/gestao-contratos-exploracao-producao-dados-e-p",
+      "format": "PDF",
+      "period": null
+    }
+  ],
+  "notes": "Dados acessados via Sistema CDP (https://cdp.anp.gov.br/). Campos de poços incluem: Código ANP, Nome, Bacia, Campo, Bloco, Operador, Localização, Profundidade, Resultado."
+}

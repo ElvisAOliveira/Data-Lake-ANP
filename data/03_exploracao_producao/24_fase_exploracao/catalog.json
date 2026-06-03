@@ -1,0 +1,32 @@
+{
+  "dataset": "Fase de Exploração (Blocos Ativos)",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-exploracao",
+  "description": "Status mensal de contratos de E&P na fase exploratória — blocos ativos, declarações de comercialidade, PADs (Planos de Avaliação de Descobertas) em andamento e concluídos. Série desde fev/2023.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Blocos sob Contrato em Fase Exploratória (fev/2023–abr/2026, arquivos mensais CSV)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-exploracao",
+      "format": "CSV",
+      "period": "2023-02 a 2026-04"
+    },
+    {
+      "name": "Declarações de Comercialidade (arquivos mensais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-exploracao",
+      "format": "CSV",
+      "period": "2023-02 a 2026-04"
+    },
+    {
+      "name": "PADs Concluídos (arquivos mensais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-exploracao",
+      "format": "CSV",
+      "period": "2023-02 a 2026-04"
+    },
+    {
+      "name": "PADs em Andamento (arquivos mensais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/fase-exploracao",
+      "format": "CSV",
+      "period": "2023-02 a 2026-04"
+    }
+  ]
+}

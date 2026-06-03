@@ -1,0 +1,39 @@
+{
+  "dataset": "Produção de Petróleo e Gás Natural por Poço",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-petroleo-e-gas-natural-por-poco",
+  "description": "Dados mensais de produção de petróleo e gás natural por poço individual. Granularidade máxima disponível — permite análise por campo, bacia, operador. Dados históricos por ano (2005–2020) e mensais por localização (terra/mar/pré-sal) a partir de 2021.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Produção por Poço - Histórico 2005-2020 (ZIP anual por ano)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ppgn-pp/historico-2005-2020.zip",
+      "format": "ZIP/CSV",
+      "period": "2005-2020"
+    },
+    {
+      "name": "Produção por Poço - Terra (arquivos mensais 2021–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-petroleo-e-gas-natural-por-poco",
+      "format": "ZIP/CSV",
+      "period": "2021-2026"
+    },
+    {
+      "name": "Produção por Poço - Mar (arquivos mensais 2021–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-petroleo-e-gas-natural-por-poco",
+      "format": "ZIP/CSV",
+      "period": "2021-2026"
+    },
+    {
+      "name": "Produção por Poço - Pré-sal (arquivos mensais 2021–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/producao-de-petroleo-e-gas-natural-por-poco",
+      "format": "ZIP/CSV",
+      "period": "2021-2026"
+    },
+    {
+      "name": "Dados 2024+ via Sistema CDP",
+      "url": "https://cdp.anp.gov.br/ords/r/cdp_apex/consulta-dados-publicos-cdp/",
+      "format": "CSV",
+      "period": "2024-atual"
+    }
+  ],
+  "notes": "Cada arquivo ZIP contém CSV com campos: Número do Poço, Nome do Campo, Bacia, Operador, Localização, Ano, Mês, Produção de Óleo (bbl/dia), Produção de Gás (Mm³/dia), Grau API, Dias de Produção. Arquivos muito grandes — filtrar por bacia ou operador antes de carregar na memória."
+}

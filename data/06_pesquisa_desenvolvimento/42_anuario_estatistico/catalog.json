@@ -1,0 +1,57 @@
+{
+  "dataset": "Anuário Estatístico Brasileiro do Petróleo, Gás Natural e Biocombustíveis",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario-estatistico-brasileiro-do-petroleo-gas-natural-e-biocombustiveis",
+  "description": "Publicação anual que consolida dados das indústrias de petróleo, gás e biocombustíveis em janela móvel de 10 anos. Edições 2018–2025. Seções: reservas, exploração, produção, refino, biocombustíveis, abastecimento, gás natural, comércio exterior.",
+  "update_frequency": "Anual",
+  "resources": [
+    {
+      "name": "Anuário Estatístico 2025 (2015–2024)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario-estatistico-brasileiro-do-petroleo-gas-natural-e-biocombustiveis",
+      "format": "CSV",
+      "period": "2015-2024"
+    },
+    {
+      "name": "Anuário Estatístico 2024 (2014–2023)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario-estatistico-brasileiro-do-petroleo-gas-natural-e-biocombustiveis",
+      "format": "CSV",
+      "period": "2014-2023"
+    },
+    {
+      "name": "Anuário Estatístico 2023 (2013–2022)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario-estatistico-brasileiro-do-petroleo-gas-natural-e-biocombustiveis",
+      "format": "CSV",
+      "period": "2013-2022"
+    },
+    {
+      "name": "Anuário Estatístico 2022 (2012–2021)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario-estatistico-brasileiro-do-petroleo-gas-natural-e-biocombustiveis",
+      "format": "CSV",
+      "period": "2012-2021"
+    },
+    {
+      "name": "Anuário Estatístico 2021 (2011–2020)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario-estatistico-brasileiro-do-petroleo-gas-natural-e-biocombustiveis",
+      "format": "CSV",
+      "period": "2011-2020"
+    },
+    {
+      "name": "Anuário Estatístico 2020 (2010–2019)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario-estatistico-brasileiro-do-petroleo-gas-natural-e-biocombustiveis",
+      "format": "CSV",
+      "period": "2010-2019"
+    },
+    {
+      "name": "Anuário Estatístico 2019 (2009–2018)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario-estatistico-brasileiro-do-petroleo-gas-natural-e-biocombustiveis",
+      "format": "CSV",
+      "period": "2009-2018"
+    },
+    {
+      "name": "Anuário Estatístico 2018 (2008–2017)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/anuario-estatistico-brasileiro-do-petroleo-gas-natural-e-biocombustiveis",
+      "format": "CSV",
+      "period": "2008-2017"
+    }
+  ],
+  "notes": "Cada edição cobre uma janela móvel de 10 anos. Seções cobertas: panorama setorial, reservas, exploração, produção de petróleo/gás, refino, biocombustíveis, abastecimento e preços, gás natural, derivados, comércio exterior."
+}

@@ -1,0 +1,22 @@
+{
+  "dataset": "Relação de Concessionários",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/relacao-de-concessionarios",
+  "description": "Contratos ativos com a ANP por rodada de licitação, fase atual, empresas signatárias e percentuais de participação. Inclui país de origem dos concessionários. Última atualização: mar/2026.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Relação de Concessionários — Contratos e Participações",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/rc/relacao-concessionarios.csv",
+      "format": "CSV",
+      "period": "atual",
+      "updated": "2026-03-06"
+    },
+    {
+      "name": "País de Origem dos Concessionários",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/rc/relacao-pais-origem-concessionarios.csv",
+      "format": "CSV",
+      "period": "atual",
+      "updated": "2026-03-06"
+    }
+  ]
+}

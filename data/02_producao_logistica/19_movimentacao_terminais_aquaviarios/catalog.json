@@ -1,0 +1,21 @@
+{
+  "dataset": "Movimentação dos Terminais Aquaviários",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/movimentacao-dos-terminais-aquaviarios",
+  "description": "Movimentação mensal de petróleo bruto, derivados e biocombustíveis nos terminais aquaviários autorizados pela ANP. Conforme Resolução ANP 881/2022. Dados desde setembro de 2022.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Movimentação de Terminais Aquaviários (set/2022–presente, ~43 arquivos mensais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/movimentacao-dos-terminais-aquaviarios",
+      "format": "CSV",
+      "period": "2022-09 a 2026-03",
+      "updated": "2026-04-08"
+    },
+    {
+      "name": "Metadados - Terminais Aquaviários",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/movimentacao-dos-terminais-aquaviarios",
+      "format": "PDF",
+      "period": null
+    }
+  ]
+}

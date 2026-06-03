@@ -1,0 +1,21 @@
+{
+  "dataset": "Resultado de Poço",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/resultados-de-poco",
+  "description": "Atributos geológicos de poços — resultado (seco, com indícios, descoberta), tipo de hidrocarboneto, formação produtora e intervalos testados. Resolução ANP 699/2017. Acesso via Sistema CDP.",
+  "update_frequency": "Contínua",
+  "resources": [
+    {
+      "name": "Resultado de Poços — Sistema CDP",
+      "url": "https://cdp.anp.gov.br/ords/r/cdp_apex/consulta-dados-publicos-cdp/",
+      "format": "CSV",
+      "period": "histórico–atual",
+      "updated": "2026-04-22"
+    },
+    {
+      "name": "Metadados — Resultado de Poço",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/resultados-de-poco",
+      "format": "PDF",
+      "period": null
+    }
+  ]
+}

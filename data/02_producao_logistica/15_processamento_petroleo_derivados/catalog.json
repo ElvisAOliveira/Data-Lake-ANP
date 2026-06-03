@@ -1,0 +1,56 @@
+{
+  "dataset": "Processamento de Petróleo e Produção de Derivados",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/processamento-de-petroleo-e-producao-de-derivados",
+  "description": "Dados mensais de processamento de petróleo e produção de derivados em refinarias, centrais petroquímicas, usinas de xisto e outros produtores. Série histórica de 1990 ao presente.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Processamento de Petróleo por Refinaria (1990–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ppd/processamento-petroleo.csv",
+      "format": "CSV",
+      "period": "1990-2026",
+      "updated": "2026-05-27"
+    },
+    {
+      "name": "Produção de Derivados por Refinaria (1990–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ppd/derivados-por-refinaria.csv",
+      "format": "CSV",
+      "period": "1990-2026",
+      "updated": "2026-05-27"
+    },
+    {
+      "name": "Gás Combustível por Refinaria (2000–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ppd/gas-combustivel-por-refinaria.csv",
+      "format": "CSV",
+      "period": "2000-2026",
+      "updated": "2026-05-27"
+    },
+    {
+      "name": "Derivados por Central Petroquímica (2001–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ppd/derivados-central-petroquimica.csv",
+      "format": "CSV",
+      "period": "2001-2026",
+      "updated": "2026-05-27"
+    },
+    {
+      "name": "Derivados de Xisto (2001–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ppd/derivados-xisto.csv",
+      "format": "CSV",
+      "period": "2001-2026",
+      "updated": "2026-05-27"
+    },
+    {
+      "name": "Derivados por Outros Produtores (2003–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ppd/derivados-outros-produtores.csv",
+      "format": "CSV",
+      "period": "2003-2026",
+      "updated": "2026-05-27"
+    },
+    {
+      "name": "Metadados - Processamento e Derivados",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ppd/metadados-processamento-petroleo-derivados.pdf",
+      "format": "PDF",
+      "period": null
+    }
+  ]
+}

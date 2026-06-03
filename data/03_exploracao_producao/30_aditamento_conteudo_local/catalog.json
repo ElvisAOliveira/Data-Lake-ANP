@@ -1,0 +1,21 @@
+{
+  "dataset": "Aditamento de Conteúdo Local",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/aditamento-conteudo-local",
+  "description": "Aditamentos contratuais de 2018 que permitiram às empresas de E&P modificar exigências de conteúdo local. Cobre 266 contratos com 258 blocos exploratórios e 85 campos de produção. Dataset estático.",
+  "update_frequency": "Estático",
+  "resources": [
+    {
+      "name": "Planilha de Aditamento de Conteúdo Local",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/acl/aditamento-conteudo-local.csv",
+      "format": "CSV",
+      "period": "2018"
+    },
+    {
+      "name": "Metadados",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/acl/metadados-aditamento-conteudo-local.pdf",
+      "format": "PDF",
+      "period": null
+    }
+  ],
+  "notes": "Base regulatória: Resolução ANP 726/2018; Resolução CNPE 1/2018. Prazo do aditamento: até 10/ago/2018. Campos: Contrato, Bloco/Campo, Operador, Fase, CL Original (%), CL Aditivado (%), Tipo de Aditamento."
+}

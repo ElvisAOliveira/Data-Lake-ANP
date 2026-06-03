@@ -1,0 +1,32 @@
+{
+  "dataset": "Fiscalização de Conteúdo Local",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-fiscalizacao-de-conteudo-local",
+  "description": "Dados de supervisão do cumprimento dos percentuais de conteúdo local nos contratos de E&P (concessão, cessão onerosa e partilha de produção). Última atualização dos dados: dez/2022.",
+  "update_frequency": "Anual",
+  "resources": [
+    {
+      "name": "Fiscalização CL — Exploração Rodadas 1–6",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/fcl/exploracao-rodadas-1-6.csv",
+      "format": "CSV",
+      "period": "Rodadas 1ª–6ª"
+    },
+    {
+      "name": "Fiscalização CL — Exploração Rodadas 7+",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/fcl/exploracao-rodadas-7-mais.csv",
+      "format": "CSV",
+      "period": "Rodadas 7ª+"
+    },
+    {
+      "name": "Fiscalização CL — Desenvolvimento Onshore (grupos de rodadas)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/fcl/desenvolvimento-onshore.csv",
+      "format": "CSV",
+      "period": "histórico–2022"
+    },
+    {
+      "name": "Fiscalização CL — Desenvolvimento Offshore (grupos de rodadas)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/fcl/desenvolvimento-offshore.csv",
+      "format": "CSV",
+      "period": "histórico–2022"
+    }
+  ]
+}

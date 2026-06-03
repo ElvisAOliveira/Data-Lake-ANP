@@ -1,0 +1,64 @@
+{
+  "dataset": "Importações e Exportações",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/importacoes-e-exportacoes",
+  "description": "Comércio exterior mensal de petróleo, gás natural, derivados de petróleo e etanol — importações e exportações por produto e país de origem/destino. Série desde 2000.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Petróleo — Importações (2000–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ie/petroleo-importacoes.csv",
+      "format": "CSV",
+      "period": "2000-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Petróleo — Exportações (2000–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ie/petroleo-exportacoes.csv",
+      "format": "CSV",
+      "period": "2000-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Gás Natural — Importações (2000–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ie/gas-natural-importacoes.csv",
+      "format": "CSV",
+      "period": "2000-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Derivados — Importações (2000–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ie/derivados-importacoes.csv",
+      "format": "CSV",
+      "period": "2000-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Derivados — Exportações (2000–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ie/derivados-exportacoes.csv",
+      "format": "CSV",
+      "period": "2000-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Etanol — Importações (2012–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ie/etanol-importacoes.csv",
+      "format": "CSV",
+      "period": "2012-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Etanol — Exportações (2012–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ie/etanol-exportacoes.csv",
+      "format": "CSV",
+      "period": "2012-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Metadados - Importações e Exportações",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/ie/metadados-importacoes-exportacoes.pdf",
+      "format": "PDF",
+      "period": null
+    }
+  ],
+  "notes": "Unidades: m³ para petróleo, derivados e etanol; mil m³ para gás natural. Alguns arquivos também incluem Valor (USD). País de Origem para importações; País de Destino para exportações."
+}

@@ -1,0 +1,28 @@
+{
+  "dataset": "Aquisição, Processamento e Estudo de Dados",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/aquisicao-procedimento-e-estudo-de-dados",
+  "description": "Autorizações para aquisição geofísica e métricas mensais de avaliação de dados técnicos exploratórios (sísmicos, não-sísmicos). Histórico consolidado 2004–2015; arquivos mensais 2016–abr/2026.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Consolidado Histórico Aquisição Geofísica (2004–2015, ZIP)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/apd/historico-2004-2015.zip",
+      "format": "ZIP",
+      "period": "2004-2015"
+    },
+    {
+      "name": "Arquivos Mensais Aquisição e Avaliação (2016–abr/2026, CSV/XLSX)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/aquisicao-procedimento-e-estudo-de-dados",
+      "format": "CSV/XLSX",
+      "period": "2016-2026",
+      "updated": "2026-04"
+    },
+    {
+      "name": "Metadados — Aquisição, Processamento e Estudo",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/apd/metadados-aquisicao-processamento-dados.pdf",
+      "format": "PDF",
+      "period": null,
+      "updated": "2026-03"
+    }
+  ]
+}

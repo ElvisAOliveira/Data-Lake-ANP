@@ -1,0 +1,61 @@
+{
+  "dataset": "Acervo de Dados Técnicos (BDEP)",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/acervo-de-dados-tecnicos",
+  "description": "Repositório técnico do BDEP (Banco de Dados de Exploração e Produção) — dados de poços, levantamentos sísmicos, geoquímica e estudos de interpretação das bacias sedimentares brasileiras. Prazo de confidencialidade: 2–10 anos conforme tipo.",
+  "update_frequency": "Anual",
+  "resources": [
+    {
+      "name": "Programas Geofísicos (CSV)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/bdep/programas-geofisicos.csv",
+      "format": "CSV",
+      "period": "histórico",
+      "updated": "2025-10"
+    },
+    {
+      "name": "Dados de Geoquímica",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/bdep/dados-geoquimica.csv",
+      "format": "CSV",
+      "period": "histórico",
+      "updated": "2021-08"
+    },
+    {
+      "name": "Levantamentos Geoquímicos",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/bdep/levantamentos-geoquimicos.csv",
+      "format": "CSV",
+      "period": "histórico",
+      "updated": "2022-04"
+    },
+    {
+      "name": "Estudos de Interpretação",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/bdep/estudos-interpretacao.csv",
+      "format": "CSV",
+      "period": "histórico",
+      "updated": "2021-08"
+    },
+    {
+      "name": "Poços Públicos — Consolidado 2019",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/bdep/pocos-publicos-2019.csv",
+      "format": "CSV",
+      "period": "até 2019"
+    },
+    {
+      "name": "Poços Públicos — Consolidado 2023",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/bdep/pocos-publicos-2023.csv",
+      "format": "CSV",
+      "period": "até 2023"
+    },
+    {
+      "name": "Levantamentos Sísmicos Públicos — Consolidado 2023",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/bdep/levantamentos-sismicos-publicos-2023.csv",
+      "format": "CSV",
+      "period": "até 2023"
+    },
+    {
+      "name": "Dados de Poços e Sísmicos — Sistema CDP (acesso dinâmico)",
+      "url": "https://cdp.anp.gov.br/ords/r/cdp_apex/consulta-dados-publicos-cdp/",
+      "format": "CSV",
+      "period": "contínuo"
+    }
+  ],
+  "notes": "Campos de poços: Código ANP, Nome, Bacia, Campo, Bloco, Operador, Data Início/Conclusão, Profundidade Final (m), Localização, Resultado. Prazo de confidencialidade varia por tipo de dado (sísmico, geoquímico, interpretação)."
+}

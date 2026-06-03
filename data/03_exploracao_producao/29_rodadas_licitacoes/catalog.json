@@ -1,0 +1,30 @@
+{
+  "dataset": "Rodadas de Licitações de Petróleo e Gás Natural",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/rodadas-de-licitacoes-de-petroleo-e-gas-natural",
+  "description": "Histórico completo dos leilões de blocos exploratórios — Rodadas 9ª a 17ª. Inclui blocos ofertados, ofertas vencedoras (bônus de assinatura, conteúdo local) e cessões contratuais entre empresas (2001–2026).",
+  "update_frequency": "Contínua (novas rodadas)",
+  "resources": [
+    {
+      "name": "Blocos Ofertados nas Rodadas (9ª–17ª)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/rl/blocos-ofertados-rodadas.csv",
+      "format": "CSV",
+      "period": "2001-2026",
+      "updated": "2026-03-06"
+    },
+    {
+      "name": "Ofertas Vencedoras nas Rodadas (9ª–17ª)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/rl/ofertas-vencedoras-rodadas.csv",
+      "format": "CSV",
+      "period": "2001-2026",
+      "updated": "2026-03-06"
+    },
+    {
+      "name": "Processos de Cessão de Contratos (2001–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/rl/processos-cessao-contratos.csv",
+      "format": "CSV",
+      "period": "2001-2026",
+      "updated": "2026-03-06"
+    }
+  ],
+  "notes": "Campos principais em ofertas vencedoras: Rodada, Bloco, Bacia, Empresa(s), Participação (%), Bônus de Assinatura (R$ e USD), Percentual de Conteúdo Local ofertado, Percentual de Participação Especial ofertado."
+}

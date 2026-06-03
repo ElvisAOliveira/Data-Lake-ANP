@@ -1,0 +1,21 @@
+{
+  "dataset": "Blocos com Fase Exploratória Encerrada",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/blocos-com-fase-exploratoria-encerrada",
+  "description": "Blocos exploratórios devolvidos integralmente pelos concessionários, com dados sobre empresa operadora, data de assinatura e data de devolução. Última atualização: out/2024.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Blocos com Fase Exploratória Encerrada — Sistema CDP",
+      "url": "https://cdp.anp.gov.br/ords/r/cdp_apex/consulta-dados-publicos-cdp/",
+      "format": "CSV",
+      "period": "histórico–2024",
+      "updated": "2024-10-08"
+    },
+    {
+      "name": "Metadados",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/blocos-com-fase-exploratoria-encerrada",
+      "format": "PDF",
+      "period": null
+    }
+  ]
+}

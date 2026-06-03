@@ -1,0 +1,22 @@
+{
+  "dataset": "Movimentação de Gás Natural em Gasodutos de Transporte",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-consolidados-movimentacao-de-gas-natural-em-gasodutos-de-transporte",
+  "description": "Dados consolidados de movimentação de gás natural na malha de gasodutos de transporte do Brasil por ponto de entrega/recebimento e transportadora. Período: jan/2021–dez/2025 (60 arquivos mensais).",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Movimentação de Gás em Gasodutos (jan/2021–dez/2025, 60 arquivos CSV mensais)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-consolidados-movimentacao-de-gas-natural-em-gasodutos-de-transporte",
+      "format": "CSV",
+      "period": "2021-2025"
+    },
+    {
+      "name": "Metadados - Movimentação de Gás em Gasodutos",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-consolidados-movimentacao-de-gas-natural-em-gasodutos-de-transporte",
+      "format": "PDF",
+      "period": null,
+      "updated": "2026-04"
+    }
+  ],
+  "notes": "Dados de jan–abr/2024 passaram por correção retroativa em razão de novo ponto de recepção da TBG em Guaruva/SC. Transportadoras cobertas: TBG, TAG, NTS, Gasmig, entre outras. Unidade: 1.000 m³."
+}

@@ -1,0 +1,57 @@
+{
+  "dataset": "Vendas de Derivados de Petróleo e Biocombustíveis",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/vendas-de-derivados-de-petroleo-e-biocombustiveis",
+  "description": "Série histórica de vendas de derivados de petróleo e biocombustíveis. Uma das séries mais longas disponíveis no Brasil — 79 anos de registros (1947–2026). Inclui vendas nacionais, por segmento, por município, GLP por vasilhame e diesel por tipo.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Vendas de Derivados e Etanol — Nacional (1990–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/vdpb/vendas-derivados-m3-1990-atual.csv",
+      "format": "CSV",
+      "period": "1990-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Vendas por Segmento de Consumo (2012–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/vdpb/vendas-segmento-consumo.csv",
+      "format": "CSV",
+      "period": "2012-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Vendas de GLP por Vasilhame (2007–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/vdpb/vendas-glp-vasilhame.csv",
+      "format": "CSV",
+      "period": "2007-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Vendas de Óleo Diesel por Tipo S-500/S-10 (2013–2026)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/vdpb/vendas-diesel-tipo.csv",
+      "format": "CSV",
+      "period": "2013-2026",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Vendas de Biodiesel B100 (histórico variável)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/vdpb/vendas-biodiesel-b100.csv",
+      "format": "CSV",
+      "period": "variável",
+      "updated": "2026-05-22"
+    },
+    {
+      "name": "Vendas Anuais por Município (1990–2024)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/vdpb/vendas-municipio-1990-2024.csv",
+      "format": "CSV",
+      "period": "1990-2024",
+      "updated": "2026-01-05"
+    },
+    {
+      "name": "Dados Históricos por Estado (1947–1989)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/vdpb/vendas-historico-por-estado-1947-1989.csv",
+      "format": "CSV",
+      "period": "1947-1989"
+    }
+  ],
+  "notes": "ATENÇÃO: Dados 1947–1989 em toneladas métricas; dados 1990–atual em m³. NÃO concatene sem converter unidades. Conversão aproximada: gasolina ≈ 1.333 m³/t, diesel ≈ 1.176 m³/t."
+}

@@ -991,6 +991,324 @@ def projetar(historico: np.ndarray, n_meses: int = 24) -> np.ndarray:
 
 ---
 
+### 11. Mercado de gás natural — comercialização e preços por segmento
+
+```python
+# DS22 — três segmentos de mercado com preços médios ponderados
+from anp_lake.utils.io import read_anp_csv
+
+# Distribuidoras e consumidores livres (preços regulados × mercado livre)
+df_dist = read_anp_csv("data/02_producao_logistica/22_comercializacao_gas_natural/distribuidoras-consumidores-livres.csv")
+
+# Preço médio entre produtores (gás rico, upstream)
+df_prod = read_anp_csv("data/02_producao_logistica/22_comercializacao_gas_natural/vendas-entre-produtores.csv")
+
+# Diferencial upstream vs. distribuição = spread de processamento + margem de transporte
+# Cruzar com DS20 (gasodutos) para entender gargalos de transporte por ponto de entrega
+```
+
+---
+
+### 12. Análise do ciclo de vida de contratos E&P
+
+```python
+# Rastrear um bloco desde a licitação até os royalties gerados:
+# DS29 (rodada/bônus) → DS28 (concessionários) → DS24 (fase exploração)
+#   → DS25 (desenvolvimento) → DS14 (produção) → DS32 (royalties)
+
+rodadas = lake.ep.rodadas(apenas_vencedoras=True)
+concession = lake.ep.concessionarios()
+
+# Calcular ROI implícito de blocos históricos
+# (royalties acumulados DS32) / (bônus pago DS29 + CAPEX previsto DS26)
+roy_acum = lake.participacoes.royalties(start="2010-01").groupby("campo")["valor_rs"].sum()
+bonus_blocos = rodadas.groupby("bloco")["bonus_rs"].sum() if "bonus_rs" in rodadas.columns else None
+capex_prev = lake.ep.previsao_investimentos()  # DS26
+
+# Note: ROI real exige CAPEX realizado (não disponível publicamente)
+# Esta análise dá o "revenue multiple" (royalties/bônus) como proxy
+```
+
+---
+
+### 13. Análise de conformidade e risco regulatório
+
+```python
+# DS02 (autuações) × DS08 (multas) × DS09 (PMQC) — perfil de risco de distribuidoras
+from anp_lake.utils.io import read_anp_csv
+
+# Multas por CNPJ (DS08) — requer dados baixados
+multas = read_anp_csv("data/01_precos_abastecimento/08_multas_aplicadas/multas-2023.csv")
+autuacoes = read_anp_csv("data/01_precos_abastecimento/02_acoes_fiscalizacao_abastecimento/dados-fisc-a-partir-2019.xlsx")
+
+# PMQC — parâmetros físico-químicos (não conformidade de qualidade)
+pmqc = lake.pmqc.get(produto="GASOLINA C", start="2023-01")
+
+# Análise de reincidência de autuações (operadora × tipo de infração)
+# Útil para due diligence de redes de postos e distribuidoras
+```
+
+---
+
+### 14. Logística de abastecimento — gargalos e capacidade
+
+```python
+# DS06 (tancagem) × DS07 (capacidade de terminais) × DS18 (movimentação)
+# Identificar UFs com baixa relação capacidade/fluxo (risco de desabastecimento)
+from anp_lake.utils.io import read_anp_csv
+
+# Tancagem por UF (DS06 — arquivos mensais)
+import glob, pandas as pd
+tancagem_files = glob.glob("data/01_precos_abastecimento/06_tancagem_abastecimento_nacional/*.csv")
+if tancagem_files:
+    df_tanc = pd.concat([read_anp_csv(f) for f in tancagem_files[-6:]])
+    tanc_uf = df_tanc.groupby("UF")["Capacidade Total (m³)"].sum().sort_values(ascending=False)
+
+# Capacidade de terminais (DS07 — snapshot atual)
+terminais = read_anp_csv("data/01_precos_abastecimento/07_capacidade_armazenagem_terminais/capacidade-armazenagem-terminais.csv")
+
+# Cruzar com vendas (DS17) para calcular days-of-cover por UF:
+# days_cover = capacidade_tancagem / (vendas_mensais / 30)
+vendas_uf = lake.vendas.get(produto="ÓLEO DIESEL", start="2024-01").groupby("uf")["vendas_m3"].mean()
+```
+
+---
+
+### 15. Movimentação aquaviária e portos estratégicos
+
+```python
+# DS19 — terminais aquaviários (set/2022–presente)
+# Identificar terminais com maior volume de petróleo importado
+import glob, pandas as pd
+from anp_lake.utils.io import read_anp_csv
+
+aqua_files = sorted(glob.glob(
+    "data/02_producao_logistica/19_movimentacao_terminais_aquaviarios/*.csv"
+))[-12:]  # últimos 12 meses
+
+if aqua_files:
+    df_aqua = pd.concat([read_anp_csv(f) for f in aqua_files])
+    # Ranking de terminais por volume de petróleo recebido
+    if "Terminal" in df_aqua.columns and "Produto" in df_aqua.columns:
+        top_terminais = (
+            df_aqua[df_aqua["Produto"].str.contains("PETRÓLEO|petroleo", case=False, na=False)]
+            .groupby("Terminal")["Volume (m³)"].sum()
+            .sort_values(ascending=False)
+            .head(10)
+        )
+        # Concentração de terminais = risco de supply chain em caso de incidente
+```
+
+---
+
+### 16. Dados técnicos E&P — acervo de poços e sísmica (DS35/DS36/DS39)
+
+```python
+import geopandas as gpd  # pip install geopandas
+
+# DS36 — Blocos em contrato (shapefile)
+blocos_gdf = gpd.read_file(
+    "data/05_dados_tecnicos/36_dados_georreferenciados_bacias/blocos-em-contrato.shp"
+)
+
+# DS35 — Poços públicos históricos
+from anp_lake.utils.io import read_anp_csv
+pocos = read_anp_csv("data/05_dados_tecnicos/35_acervo_dados_tecnicos_bdep/pocos-publicos-2023.csv")
+
+# DS39 — Resultado de Poço (taxa de sucesso exploratório por bacia)
+# Resultado: "Seco" / "Com indícios" / "Descoberta comercial"
+resultados = read_anp_csv("data/05_dados_tecnicos/39_resultado_poco/resultado-poco.csv")
+if not resultados.empty and "Resultado" in resultados.columns:
+    taxa_sucesso = (
+        resultados.groupby("Bacia Sedimentar")["Resultado"]
+        .value_counts(normalize=True)
+        .unstack(fill_value=0)
+        * 100
+    )
+    # Taxa de sucesso = % de poços com descoberta comercial por bacia
+    # Essencial para estimar valor esperado de blocos inexplorados
+```
+
+---
+
+### 17. Análise de conteúdo local e risco contratual (DS30/DS31)
+
+```python
+# DS30 — Aditamentos de conteúdo local (2018)
+# DS31 — Fiscalização de conformidade com CL
+from anp_lake.utils.io import read_anp_csv
+
+aditamentos = read_anp_csv("data/03_exploracao_producao/30_aditamento_conteudo_local/aditamento-conteudo-local.csv")
+fiscalizacao = read_anp_csv("data/03_exploracao_producao/31_fiscalizacao_conteudo_local/desenvolvimento-offshore.csv")
+
+if not fiscalizacao.empty:
+    # Operadores com maior gap entre CL obrigatório e CL realizado
+    if "Percentual de CL Obrigatório (%)" in fiscalizacao.columns:
+        fiscalizacao["gap_cl"] = (
+            fiscalizacao["Percentual de CL Obrigatório (%)"]
+            - fiscalizacao.get("Percentual de CL Realizado (%)", 0)
+        )
+        risco_cl = (
+            fiscalizacao.groupby("Operador")["gap_cl"]
+            .mean().sort_values(ascending=False)
+        )
+        # Gap positivo = operador está abaixo da cota → risco de multa
+```
+
+---
+
+### 18. Anuário Estatístico — série histórica consolidada (DS42)
+
+```python
+# DS42 — 8 edições do anuário cobrindo 2008–2024
+# Útil para séries longas de reservas, refino e biocombustíveis não disponíveis em outros datasets
+import glob
+from anp_lake.utils.io import read_anp_csv
+
+anuario_files = glob.glob("data/06_pesquisa_desenvolvimento/42_anuario_estatistico/**/*.csv",
+                          recursive=True)
+
+# Cada edição tem tabelas de: reservas provadas, produção por campo, capacidade de refino,
+# consumo de energia, biocombustíveis, comércio exterior — janela de 10 anos por edição
+
+# Concatenar edições para série de reservas provadas (2008–2024)
+# Compare com produção acumulada para calcular R/P ratio (anos de reserva restantes)
+```
+
+---
+
+## Modelagem Preditiva e Machine Learning (avançado)
+
+Seção complementar com técnicas adicionais além das já documentadas anteriormente.
+
+---
+
+### Survival Analysis — tempo de vida útil de poços (DS14)
+
+```python
+# Estimar probabilidade de um poço estar ainda ativo após N meses
+# Útil para projeção de produção agregada de portfólio de blocos
+from lifelines import KaplanMeierFitter  # pip install lifelines
+
+prod_poco = lake.producao.por_poco(bacia="Campos", start="2005-01")
+
+# Calcular duração de produção de cada poço
+vida_pocos = (
+    prod_poco[prod_poco["oleo_bbl_d"] > 0]
+    .groupby("poco")["data"]
+    .agg(inicio="min", fim="max")
+)
+vida_pocos["duracao_meses"] = (
+    (vida_pocos["fim"] - vida_pocos["inicio"]).dt.days / 30
+).astype(int)
+vida_pocos["censurado"] = (vida_pocos["fim"] == vida_pocos["fim"].max()).astype(int)
+# censurado=1 = poço ainda ativo (não observamos o fim)
+
+kmf = KaplanMeierFitter()
+kmf.fit(vida_pocos["duracao_meses"], event_observed=1 - vida_pocos["censurado"])
+# kmf.median_survival_time_ = mediana do tempo de vida de um poço
+print(f"Mediana de vida útil de poços na bacia de Campos: {kmf.median_survival_time_:.0f} meses")
+```
+
+---
+
+### NLP — classificação de incidentes por causa raiz (DS33)
+
+```python
+# Classificar descrições de incidentes automaticamente usando TF-IDF + Naive Bayes
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.naive_bayes import MultinomialNB
+from sklearn.pipeline import Pipeline
+from anp_lake.utils.io import read_anp_csv
+
+incidentes = read_anp_csv("data/03_exploracao_producao/33_incidentes_seguranca_operacional/Incidentes.csv")
+tipos = read_anp_csv("data/03_exploracao_producao/33_incidentes_seguranca_operacional/Incidentes-tipo.csv")
+
+if not incidentes.empty and "Descrição" in incidentes.columns:
+    df = incidentes.merge(tipos, on="ID do Incidente", how="left").dropna(subset=["Descrição"])
+
+    # Pipeline TF-IDF + classificador por tipo
+    pipeline = Pipeline([
+        ("tfidf", TfidfVectorizer(max_features=500, ngram_range=(1, 2), min_df=2)),
+        ("clf",   MultinomialNB()),
+    ])
+
+    # Treinar em dados históricos; prever categoria de incidentes sem classificação
+    # Aplicação: triagem automática de novos incidentes reportados, análise de frequência
+    #            por tipo para operadores específicos
+```
+
+---
+
+### VAR — modelo vetorial autoregressivo para mercado de gás (DS20 × DS22)
+
+```python
+# Modelar interdependência entre volume movimentado em gasodutos e preços de comercialização
+from statsmodels.tsa.vector_ar.var_model import VAR
+from anp_lake.utils.io import read_anp_csv
+import glob, pandas as pd
+
+# Movimentação em gasodutos (DS20 — arquivos mensais)
+gas_files = sorted(glob.glob("data/02_producao_logistica/20_movimentacao_gas_gasodutos/*.csv"))
+if gas_files:
+    df_gas = pd.concat([read_anp_csv(f) for f in gas_files])
+
+    # Comercialização (DS22 — preços e volumes)
+    df_com = read_anp_csv("data/02_producao_logistica/22_comercializacao_gas_natural/distribuidoras-consumidores-livres.csv")
+
+    # VAR permite testar: choque de volume de transporte Granger-causa preço?
+    # E vice-versa (preço alto reduz demanda e volume transportado?)
+    # Impulse response functions mostram efeito dinâmico ao longo de N períodos
+    model = VAR(df_endog)  # df_endog = [volume, preco] alinhados por período
+    results = model.fit(maxlags=6, ic="aic")
+    irf = results.irf(periods=12)
+```
+
+---
+
+### Graph Analysis — rede de operadores × campos × bacias
+
+```python
+# Construir grafo bipartido: operadores ↔ campos (DS28 × DS14)
+# Identificar: operadores centrais, campos compartilhados, clusters de bacia
+import networkx as nx  # pip install networkx
+
+concession = lake.ep.concessionarios()
+if not concession.empty:
+    G = nx.Graph()
+    for _, row in concession.iterrows():
+        operador = row.get("operador") or row.get("empresa")
+        campo    = row.get("campo") or row.get("bloco")
+        if operador and campo:
+            G.add_edge(str(operador), str(campo), weight=row.get("participacao_pct", 100))
+
+    # Métricas de rede
+    grau_operadores = {n: G.degree(n) for n in G.nodes() if n in concession["operador"].values}
+    hubs = sorted(grau_operadores, key=grau_operadores.get, reverse=True)[:5]
+    print("Operadores com maior número de campos/contratos (hubs de rede):", hubs)
+
+    # Betweenness centrality: quais operadores conectam diferentes bacias?
+    bc = nx.betweenness_centrality(G, normalized=True)
+```
+
+---
+
+## Exemplos de código — arquivos na pasta `examples/`
+
+| Arquivo | Conteúdo | Principais datasets |
+|---|---|---|
+| `01_precos_combustiveis.py` | Preços semanais, médias por estado, ranking de bandeiras | DS01 |
+| `02_producao_petroleo_gas.py` | Produção nacional, por estado, pré-sal vs. total | DS13, DS14 |
+| `03_correlacoes_cruzadas.py` | Correlações entre 5 pares de datasets | DS01 × DS13 × DS16 × DS17 × DS32 |
+| `04_download_e_quickstart.py` | Download e primeira análise de qualquer dataset | Todos |
+| `05_ep_royalties_valuation.py` | Royalty yield, HHI, declínio exponencial, autossuficiência | DS14, DS28, DS29, DS32, DS21 |
+| `06_machine_learning.py` | KMeans, Isolation Forest, PCA, GBR, XGBoost, SARIMA, Monte Carlo | DS01, DS17, DS32 |
+| `07_comex_refino_logistica.py` | Balanço comercial, parceiros, mix de refinarias, crack spread | DS15, DS21 |
+| `08_deep_learning_decline_curves.py` | LSTM nacional, LSTM por campo, autoencoder, ensemble + CI | DS13, DS14 |
+| `09_mercado_gas_natural.py` | Gás, biodiesel × diesel, mandato B20, flex-fuel, Granger | DS16, DS17, DS22 |
+
+---
+
 ## Mapa de correlações de alto valor analítico
 
 Estas combinações de datasets produzem insights não disponíveis em nenhuma fonte isolada:

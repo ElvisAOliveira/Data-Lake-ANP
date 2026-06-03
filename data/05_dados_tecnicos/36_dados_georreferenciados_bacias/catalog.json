@@ -1,0 +1,58 @@
+{
+  "dataset": "Dados Georreferenciados das Bacias Sedimentares",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-georreferenciados-das-bacias-sedimentares-brasileiras",
+  "description": "Dados geoespaciais das bacias sedimentares brasileiras — blocos, campos, poços, programas geofísicos e levantamentos geoquímicos em formato Shapefile. Sistema de coordenadas: WGS84 (EPSG:4326).",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Shapefile — Blocos em Contrato",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/geo/blocos-em-contrato.zip",
+      "format": "SHP",
+      "period": "atual",
+      "updated": "2026-03"
+    },
+    {
+      "name": "Shapefile — Campos de Produção",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/geo/campos-producao.zip",
+      "format": "SHP",
+      "period": "atual",
+      "updated": "2026-03"
+    },
+    {
+      "name": "Shapefile — Blocos de Rodadas Encerradas",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/geo/blocos-rodadas-encerradas.zip",
+      "format": "SHP",
+      "period": "histórico",
+      "updated": "2026-03"
+    },
+    {
+      "name": "Shapefile — Poços (localização georreferenciada)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/geo/pocos.zip",
+      "format": "SHP",
+      "period": "histórico–atual",
+      "updated": "2026-03"
+    },
+    {
+      "name": "Shapefile — Programas Geofísicos",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/geo/programas-geofisicos.zip",
+      "format": "SHP",
+      "period": "histórico–atual",
+      "updated": "2026-03"
+    },
+    {
+      "name": "Shapefile — Levantamentos Geoquímicos",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/geo/levantamentos-geoquimicos.zip",
+      "format": "SHP",
+      "period": "histórico–atual",
+      "updated": "2026-03"
+    },
+    {
+      "name": "Metadados por Shapefile (PDF)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-georreferenciados-das-bacias-sedimentares-brasileiras",
+      "format": "PDF",
+      "period": null,
+      "updated": "2026-03"
+    }
+  ],
+  "notes": "CRS: WGS84 (EPSG:4326). Compatível com QGIS, ArcGIS, Python (geopandas), R (sf). Instalação: pip install geopandas. Uso: gdf = gpd.read_file('blocos-em-contrato.shp')"
+}

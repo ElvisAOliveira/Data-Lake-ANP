@@ -1,0 +1,76 @@
+{
+  "dataset": "Participações Governamentais (Royalties)",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/participacoes-governamentais",
+  "description": "Compensações financeiras de royalties e participação especial distribuídas entre União, Estados e Municípios pelos operadores de E&P. Série 2009–2025. Inclui preços de referência usados no cálculo.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Royalties — Distribuição à União (2009–2025)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/royalties-uniao.csv",
+      "format": "CSV",
+      "period": "2009-2025",
+      "updated": "2026-05"
+    },
+    {
+      "name": "Royalties — Distribuição aos Estados (2009–2025)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/royalties-estados.csv",
+      "format": "CSV",
+      "period": "2009-2025",
+      "updated": "2026-05"
+    },
+    {
+      "name": "Royalties — Distribuição aos Municípios (2009–2025)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/royalties-municipios.csv",
+      "format": "CSV",
+      "period": "2009-2025",
+      "updated": "2026-05"
+    },
+    {
+      "name": "Participação Especial — União",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/participacao-especial-uniao.csv",
+      "format": "CSV",
+      "period": "variável",
+      "updated": "2026-05"
+    },
+    {
+      "name": "Participação Especial — Estados",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/participacao-especial-estados.csv",
+      "format": "CSV",
+      "period": "variável",
+      "updated": "2026-05"
+    },
+    {
+      "name": "Participação Especial — Municípios",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/participacao-especial-municipios.csv",
+      "format": "CSV",
+      "period": "variável",
+      "updated": "2026-05"
+    },
+    {
+      "name": "Participação Especial — por Campo Produtor",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/participacao-especial-campos.csv",
+      "format": "CSV",
+      "period": "variável",
+      "updated": "2026-05"
+    },
+    {
+      "name": "Preços de Referência — Gás Natural (2010–2025)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/precos-referencia-gas-natural.csv",
+      "format": "CSV",
+      "period": "2010-2025"
+    },
+    {
+      "name": "Preços de Referência — Petróleo (2018–2025)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/precos-referencia-petroleo.csv",
+      "format": "CSV",
+      "period": "2018-2025"
+    },
+    {
+      "name": "Preços Mínimos — Petróleo (2009–2017, descontinuado)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pg/precos-minimos-petroleo-2009-2017.csv",
+      "format": "CSV",
+      "period": "2009-2017"
+    }
+  ],
+  "notes": "Base legal: Leis 9.478/1997 e 7.990/1989; Decretos 2.705/1998 e 1/1991. Campos: Mês/Ano, Campo, Contrato, Operador, Bacia, UF, Município, Tipo de Participação, Valor (R$), Alíquota (%)."
+}

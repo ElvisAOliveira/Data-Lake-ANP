@@ -1,0 +1,23 @@
+{
+  "dataset": "Previsão de Atividades e Investimentos Exploratórios",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/previsao-de-exploracao",
+  "description": "Projeções de atividades exploratórias e CAPEX submetidas pelos operadores à ANP — aquisição sísmica, perfuração e operações de teste. Resolução ANP 876/2022. Última atualização: jan/2026.",
+  "update_frequency": "Anual",
+  "resources": [
+    {
+      "name": "Relatório de Previsão de Atividades e Investimentos Exploratórios",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pae/previsao-atividades-investimentos-exploratorios.csv",
+      "format": "CSV",
+      "period": "atual",
+      "updated": "2026-01-30"
+    },
+    {
+      "name": "Metadados - Previsão Exploratória",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pae/metadados-previsao-exploracao.pdf",
+      "format": "PDF",
+      "period": null,
+      "updated": "2026-03"
+    }
+  ],
+  "notes": "Campos: Operador, Bloco, Contrato, Bacia, Tipo de Atividade, Quantidade Prevista, Investimento Previsto (US$ mil) e (R$ mil), Ano de Referência. Base regulatória: Resolução ANP 876/2022."
+}

@@ -1,0 +1,22 @@
+{
+  "dataset": "Prestadores de Serviços de Apoio Administrativo",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/prestadores-de-servicos-de-apoio-administrativo",
+  "description": "Terceiros prestadores de serviços de apoio administrativo contratados pela ANP (sede RJ, escritório Brasília e unidades regionais: AM, BA, MG, RS, SP). Última atualização: abr/2026.",
+  "update_frequency": "Anual",
+  "resources": [
+    {
+      "name": "Dados Abertos — Prestadores de Apoio Administrativo (XLSX)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/psa/dados-abertos-apoio-adm-rj-df.xlsx",
+      "format": "XLSX",
+      "period": "atual",
+      "updated": "2026-04-10"
+    },
+    {
+      "name": "Metadados — Prestadores de Apoio Administrativo (PDF)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/psa/metadados-apoio-adm-rj-df.pdf",
+      "format": "PDF",
+      "period": null,
+      "updated": "2026-04-10"
+    }
+  ]
+}

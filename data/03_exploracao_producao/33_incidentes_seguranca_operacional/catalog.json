@@ -1,0 +1,44 @@
+{
+  "dataset": "Incidentes de Segurança Operacional em E&P",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/incidentes-seguranca-operacional",
+  "description": "Dados de incidentes ocorridos em atividades de E&P reportados via SISO-Incidentes. Desde nov/2025 a ANP divulga imediatamente operador e instalação ao ser notificada. Tabela relacional com 5 arquivos CSV.",
+  "update_frequency": "Contínua",
+  "resources": [
+    {
+      "name": "Incidentes — Tabela Principal",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/iso/Incidentes.csv",
+      "format": "CSV",
+      "period": "histórico–atual",
+      "updated": "2026-05-20"
+    },
+    {
+      "name": "Incidentes — Classificação",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/iso/Incidentes-classificacao.csv",
+      "format": "CSV",
+      "period": "histórico–atual",
+      "updated": "2026-05-20"
+    },
+    {
+      "name": "Incidentes — Feridos e Vítimas",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/iso/Incidentes-feridos.csv",
+      "format": "CSV",
+      "period": "histórico–atual",
+      "updated": "2026-05-20"
+    },
+    {
+      "name": "Incidentes — Substâncias Envolvidas",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/iso/Incidentes-substancias.csv",
+      "format": "CSV",
+      "period": "histórico–atual",
+      "updated": "2026-05-20"
+    },
+    {
+      "name": "Incidentes — Tipos de Incidente",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/iso/Incidentes-tipo.csv",
+      "format": "CSV",
+      "period": "histórico–atual",
+      "updated": "2026-05-20"
+    }
+  ],
+  "notes": "Base legal: Resolução ANP 882/2022; Lei 12.527/2011 (LAI). Os 5 arquivos são relacionais — use ID do Incidente como chave. Campos podem ser retroativamente atualizados enquanto investigação estiver em andamento."
+}

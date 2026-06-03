@@ -1,0 +1,64 @@
+{
+  "dataset": "Movimentação de Derivados de Petróleo e Biocombustíveis",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+  "description": "Comercializações mensais de derivados de petróleo e biocombustíveis realizadas pelo segmento de distribuição — reportadas pelas distribuidoras à ANP. Cobre 9 subcategorias com arquivos mensais em ZIP/CSV.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Movimentação — Asfaltos (arquivos mensais ZIP)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+      "format": "ZIP/CSV",
+      "period": "mensal"
+    },
+    {
+      "name": "Movimentação — Combustíveis de Aviação (arquivos mensais ZIP)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+      "format": "ZIP/CSV",
+      "period": "mensal"
+    },
+    {
+      "name": "Movimentação — Combustíveis Líquidos (arquivos mensais ZIP)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+      "format": "ZIP/CSV",
+      "period": "mensal"
+    },
+    {
+      "name": "Movimentação — GLP (arquivos mensais ZIP)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+      "format": "ZIP/CSV",
+      "period": "mensal"
+    },
+    {
+      "name": "Movimentação — Lubrificantes e Graxas (arquivos mensais ZIP)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+      "format": "ZIP/CSV",
+      "period": "mensal"
+    },
+    {
+      "name": "Movimentação — Solventes (arquivos mensais ZIP)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+      "format": "ZIP/CSV",
+      "period": "mensal"
+    },
+    {
+      "name": "Movimentação — TRR (Transportador Revendedor Retalhista)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+      "format": "ZIP/CSV",
+      "period": "mensal"
+    },
+    {
+      "name": "Movimentação — Fornecedores de Etanol (Venda Direta)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+      "format": "ZIP/CSV",
+      "period": "mensal"
+    },
+    {
+      "name": "Logística do Abastecimento Nacional (consolidado)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-abertos-movimentacao-de-derivados-de-petroleo",
+      "format": "ZIP/CSV",
+      "period": "mensal",
+      "updated": "2026-06-01"
+    }
+  ],
+  "notes": "Cada subcategoria possui arquivos mensais individuais comprimidos em ZIP. Use lake.download('movimentacao-de-derivados-de-petroleo-e-biocombustiveis') para baixar todos."
+}
