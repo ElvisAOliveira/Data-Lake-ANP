@@ -36,7 +36,7 @@ class BaseReader(ABC):
     def get(self, **kwargs: Any) -> pd.DataFrame:
         """Retorna DataFrame filtrado conforme os parâmetros fornecidos."""
 
-    def list_files(self, extensions: tuple[str, ...] = (".csv", ".zip")) -> list[Path]:
+    def list_files(self, extensions: tuple[str, ...] = (".csv", ".zip", ".xlsx")) -> list[Path]:
         """Lista todos os arquivos de dados disponíveis localmente."""
         return collect_files(self._dataset_dir, extensions)
 

@@ -33,7 +33,7 @@ from pathlib import Path
 import pandas as pd
 
 from .base import BaseReader
-from ..utils.io import read_anp_csv
+from ..utils.io import read_anp_csv, read_anp_xlsx
 
 # ── Constantes de subdiretório ────────────────────────────────────────────────
 
@@ -340,7 +340,11 @@ class PesquisaReader(BaseReader):
             ),
             dataset_label="DS41 — Prestadores de Serviços",
         )
-        df = read_anp_csv(path)
+        df = (
+            read_anp_xlsx(path)
+            if path.suffix.lower() in (".xlsx", ".xls")
+            else read_anp_csv(path)
+        )
         df = self._clean_prestadores(df)
 
         if uf is not None:

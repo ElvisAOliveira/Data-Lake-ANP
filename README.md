@@ -158,7 +158,7 @@ Data-Lake-ANP/
 │       │   ├── dados_tecnicos.py      # DS35–DS38 — BDEP, shapefiles, amostras
 │       │   └── pesquisa.py            # DS40/41/42 — P&D, prestadores, anuário
 │       └── utils/
-│           ├── io.py                  # leitura CSV/ZIP com detecção de encoding
+│           ├── io.py                  # leitura CSV/ZIP/XLSX/JSON com detecção de encoding
 │           └── geo.py                 # mapeamentos geográficos BR
 ├── data/                              # datasets baixados (criado automaticamente)
 │   ├── 01_precos_abastecimento/       # DS01–DS12

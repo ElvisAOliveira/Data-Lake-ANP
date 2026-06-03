@@ -691,16 +691,19 @@ class CadastrosReader(BaseReader):
         directory: Path,
         dataset_label: str,
     ) -> list[Path]:
-        """Coleta CSVs de um subdiretório; levanta FileNotFoundError se vazio."""
+        """Coleta arquivos de dados de um subdiretório; levanta FileNotFoundError se vazio."""
         if not directory.exists():
             raise FileNotFoundError(
                 f"Diretório não encontrado: {directory}\n"
                 f"Execute ANPDataLake.download() para baixar os dados de {dataset_label}."
             )
-        files = sorted(directory.rglob("*.csv"))
+        files = sorted(
+            p for ext in ("*.csv", "*.xlsx", "*.xls")
+            for p in directory.rglob(ext)
+        )
         if not files:
             raise FileNotFoundError(
-                f"Nenhum arquivo CSV encontrado em {directory}.\n"
+                f"Nenhum arquivo de dados encontrado em {directory}.\n"
                 f"Execute ANPDataLake.download() para baixar os dados de {dataset_label}."
             )
         return files

@@ -23,7 +23,7 @@ from pathlib import Path
 import pandas as pd
 
 from .base import BaseReader
-from ..utils.io import read_anp_csv
+from ..utils.io import read_anp_csv, read_anp_xlsx
 
 
 class LogisticaReader(BaseReader):
@@ -94,13 +94,26 @@ class LogisticaReader(BaseReader):
         pd.DataFrame
             Colunas: empresa, terminal, uf, produto, capacidade_m3
         """
-        path = self._dir_terminais / "capacidade-armazenagem-terminais.csv"
-        if not path.exists():
+        # tenta CSV primeiro, depois XLSX (o catálogo DS07 tem ambos os formatos)
+        base_csv = self._dir_terminais / "capacidade-armazenagem-terminais.csv"
+        if self._dir_terminais.exists():
+            xlsx_files = sorted(self._dir_terminais.glob("*.xlsx"))
+            csv_files = sorted(self._dir_terminais.glob("*.csv"))
+        else:
+            xlsx_files, csv_files = [], []
+        candidates = [base_csv, *xlsx_files, *csv_files]
+        path = next((p for p in candidates if p.exists()), None)
+        if path is None:
             raise FileNotFoundError(
-                f"Arquivo DS07 não encontrado: {path}.\n"
+                f"Arquivo DS07 não encontrado em {self._dir_terminais}.\n"
                 "Execute lake.download('capacidade-de-armazenagem-de-terminais')"
             )
-        df = self._clean_terminais(read_anp_csv(path))
+        raw = (
+            read_anp_xlsx(path)
+            if path.suffix.lower() in (".xlsx", ".xls")
+            else read_anp_csv(path)
+        )
+        df = self._clean_terminais(raw)
         df = self._filter_str_col(df, "uf", uf)
         return self._filter_str_col(df, "produto", produto).reset_index(drop=True)
 
@@ -232,7 +245,7 @@ class LogisticaReader(BaseReader):
 
     # ── list_files override (spans 2 grupos) ─────────────────────────────
 
-    def list_files(self, extensions: tuple[str, ...] = (".csv", ".zip")) -> list[Path]:
+    def list_files(self, extensions: tuple[str, ...] = (".csv", ".zip", ".xlsx")) -> list[Path]:
         paths: list[Path] = []
         for d in (self._dir_tancagem, self._dir_terminais,
                   self._dir_movimentacao, self._dir_aquaviario):

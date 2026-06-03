@@ -242,7 +242,32 @@ class ANPDownloader:
                     f"Dataset '{dataset_name}' não encontrado no dados.gov.br.\n"
                     f"Verifique o nome em ANPDownloader.DATASETS ou no portal."
                 ) from e
+            # API pode exigir autenticação (401/403) — usa catalog.json local como fallback
+            catalog_resources = self._get_resources_from_catalog(dataset_name)
+            if catalog_resources:
+                return catalog_resources
             raise
+        except Exception:
+            catalog_resources = self._get_resources_from_catalog(dataset_name)
+            if catalog_resources:
+                return catalog_resources
+            raise
+
+    def _get_resources_from_catalog(self, dataset_name: str) -> list[dict]:
+        """Lê os recursos do catalog.json local quando a API CKAN não está acessível."""
+        import json as _json
+
+        subdir = _DATASET_DIR_MAP.get(dataset_name)
+        if not subdir:
+            return []
+        catalog_path = self._data_dir / subdir / "catalog.json"
+        if not catalog_path.exists():
+            return []
+        try:
+            d = _json.loads(catalog_path.read_text(encoding="utf-8"))
+            return d.get("resources", [])
+        except Exception:
+            return []
 
     def _fetch_file(self, url: str, dest: Path, retries: int = 3) -> bool:
         for attempt in range(1, retries + 1):

@@ -20,7 +20,7 @@ from pathlib import Path
 import pandas as pd
 
 from .base import BaseReader
-from ..utils.io import read_anp_csv
+from ..utils.io import read_anp_csv, read_anp_xlsx
 
 
 class GasReader(BaseReader):
@@ -196,13 +196,21 @@ class GasReader(BaseReader):
             numero_autorizacao, data_autorizacao, situacao
         """
         base = self._data_dir / "04_gas_natural" / "34_autorizacoes_gas_natural"
-        files = list(base.glob("*.csv")) + list(base.glob("*.xlsx")) if base.exists() else []
+        files = (
+            list(base.glob("*.csv")) + list(base.glob("*.xlsx")) + list(base.glob("*.xls"))
+            if base.exists() else []
+        )
         if not files:
             raise FileNotFoundError(
                 f"Arquivos DS34 não encontrados em {base}.\n"
                 "Execute lake.download('autorizacoes-de-gas-natural')"
             )
-        df = pd.concat([read_anp_csv(f) for f in files], ignore_index=True)
+        frames = []
+        for f in files:
+            frames.append(
+                read_anp_xlsx(f) if f.suffix.lower() in (".xlsx", ".xls") else read_anp_csv(f)
+            )
+        df = pd.concat(frames, ignore_index=True)
         df = self._clean_autorizacoes(df)
         df = self._filter_str_col(df, "uf", uf)
         df = self._filter_str_col(df, "empresa", empresa)
@@ -210,7 +218,7 @@ class GasReader(BaseReader):
 
     # ── list_files override ───────────────────────────────────────────────
 
-    def list_files(self, extensions: tuple[str, ...] = (".csv", ".zip")) -> list[Path]:
+    def list_files(self, extensions: tuple[str, ...] = (".csv", ".zip", ".xlsx")) -> list[Path]:
         paths: list[Path] = []
         for subdir, sub in [
             (self._subdir, "20_movimentacao_gas_gasodutos"),

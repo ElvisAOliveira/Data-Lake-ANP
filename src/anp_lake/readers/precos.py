@@ -19,7 +19,7 @@ import pandas as pd
 
 from .base import BaseReader
 from ..schemas import PRECOS_DTYPES, PRECOS_RENAME, apply_schema
-from ..utils.io import read_anp_csv, read_anp_zip, collect_files
+from ..utils.io import read_anp_csv, read_anp_zip, read_anp_xlsx, collect_files
 
 
 class PrecosReader(BaseReader):
@@ -69,7 +69,7 @@ class PrecosReader(BaseReader):
             produto, unidade, preco_venda, preco_compra, data_coleta, margem_bruta
         """
         self._require_data()
-        files = self.list_files(extensions=(".csv", ".zip"))
+        files = self.list_files(extensions=(".csv", ".zip", ".xlsx"))
         frames = self._load_files(files, start=start, end=end)
         df = pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
@@ -221,11 +221,13 @@ class PrecosReader(BaseReader):
 
         for path in files:
             try:
-                df = (
-                    read_anp_zip(path)
-                    if path.suffix.lower() == ".zip"
-                    else read_anp_csv(path)
-                )
+                sfx = path.suffix.lower()
+                if sfx == ".zip":
+                    df = read_anp_zip(path)
+                elif sfx in (".xlsx", ".xls"):
+                    df = read_anp_xlsx(path)
+                else:
+                    df = read_anp_csv(path)
                 df = self._clean(df)
 
                 # filtro rápido por ano/mês antes de adicionar ao batch

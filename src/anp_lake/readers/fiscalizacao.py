@@ -24,7 +24,7 @@ from pathlib import Path
 import pandas as pd
 
 from .base import BaseReader
-from ..utils.io import read_anp_csv
+from ..utils.io import read_anp_csv, read_anp_xlsx
 
 # ── Mapeamentos de renomeação ─────────────────────────────────────────────────
 
@@ -189,7 +189,11 @@ class FiscalizacaoReader(BaseReader):
         frames = []
         for path in files:
             try:
-                df = read_anp_csv(path)
+                df = (
+                    read_anp_xlsx(path)
+                    if path.suffix.lower() in (".xlsx", ".xls")
+                    else read_anp_csv(path)
+                )
                 df = self._clean_autuacoes(df)
                 frames.append(df)
             except Exception as exc:
@@ -242,7 +246,11 @@ class FiscalizacaoReader(BaseReader):
         frames = []
         for path in files:
             try:
-                df = read_anp_csv(path)
+                df = (
+                    read_anp_xlsx(path)
+                    if path.suffix.lower() in (".xlsx", ".xls")
+                    else read_anp_csv(path)
+                )
                 df = self._clean_multas(df)
                 frames.append(df)
             except Exception as exc:
@@ -366,7 +374,7 @@ class FiscalizacaoReader(BaseReader):
 
     def list_files(
         self,
-        extensions: tuple[str, ...] = (".csv", ".zip"),
+        extensions: tuple[str, ...] = (".csv", ".zip", ".xlsx"),
     ) -> list[Path]:
         """Lista arquivos de dados disponíveis nos dois subdiretórios (DS02 e DS08).
 
@@ -388,16 +396,19 @@ class FiscalizacaoReader(BaseReader):
         directory: Path,
         dataset_label: str,
     ) -> list[Path]:
-        """Coleta CSVs de um subdiretório, levantando FileNotFoundError se vazio."""
+        """Coleta arquivos de dados de um subdiretório, levantando FileNotFoundError se vazio."""
         if not directory.exists():
             raise FileNotFoundError(
                 f"Diretório não encontrado: {directory}\n"
                 f"Execute ANPDataLake.download() para baixar os dados de {dataset_label}."
             )
-        files = sorted(directory.rglob("*.csv"))
+        files = sorted(
+            p for ext in ("*.csv", "*.xlsx", "*.xls")
+            for p in directory.rglob(ext)
+        )
         if not files:
             raise FileNotFoundError(
-                f"Nenhum arquivo CSV encontrado em {directory}.\n"
+                f"Nenhum arquivo de dados encontrado em {directory}.\n"
                 f"Execute ANPDataLake.download() para baixar os dados de {dataset_label}."
             )
         return files

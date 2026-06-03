@@ -40,7 +40,9 @@ lake = ANPDataLake("/caminho/para/data")  # caminho explícito
 ### Download de dados
 
 ```python
-# baixar um dataset específico (usa a API CKAN do dados.gov.br)
+# baixar um dataset específico
+# usa a API CKAN do dados.gov.br; em caso de falha (ex.: 401 Unauthorized)
+# o downloader cai automaticamente no catalog.json local do dataset
 lake.download("producao-de-petroleo-e-gas-natural-por-estado-e-localizacao")
 
 # baixar múltiplos
@@ -771,6 +773,21 @@ O estado de sincronização é salvo em `data/.anp_state.json` — não modifiqu
 
 ## Convenções e qualidade dos dados
 
+### Formatos de arquivo suportados
+
+O SDK suporta os quatro formatos publicados pela ANP:
+
+| Formato | Função | Notas |
+|---|---|---|
+| `.csv` | `read_anp_csv()` | Encoding detectado por `chardet`; sep=`;`, decimal=`,` |
+| `.zip` | `read_anp_zip()` | Decompressão in-memory; concatena todos os CSVs internos |
+| `.xlsx` / `.xls` | `read_anp_xlsx()` | Multi-aba: abas não-vazias são concatenadas; requer `openpyxl` |
+| `.json` | `read_anp_json()` | Normaliza arrays raiz ou aninhados (`data`, `records`, etc.) |
+
+Use `read_anp_file(path)` para dispatch automático baseado na extensão.
+
+**DS02 (Ações de Fiscalização)** e **DS41 (Prestadores de Serviços)** são publicados exclusivamente em XLSX. Os readers correspondentes (`lake.fiscalizacao.autuacoes()` e `lake.pesquisa.prestadores_servicos()`) já tratam esses formatos corretamente.
+
 ### Encoding dos CSVs
 - A maioria dos arquivos ANP usa **ISO-8859-1 (Latin-1)** ou **UTF-8**
 - O `read_anp_csv()` detecta automaticamente o encoding via `chardet`
@@ -1072,8 +1089,11 @@ capex_prev = lake.ep.previsao_investimentos()  # DS26
 from anp_lake.utils.io import read_anp_csv
 
 # Multas por CNPJ (DS08) — requer dados baixados
+from anp_lake.utils.io import read_anp_csv, read_anp_xlsx
+
 multas = read_anp_csv("data/01_precos_abastecimento/08_multas_aplicadas/multas-2023.csv")
-autuacoes = read_anp_csv("data/01_precos_abastecimento/02_acoes_fiscalizacao_abastecimento/dados-fisc-a-partir-2019.xlsx")
+# DS02 é publicado em formato XLSX — use read_anp_xlsx (ou read_anp_file para dispatch automático)
+autuacoes = read_anp_xlsx("data/01_precos_abastecimento/02_acoes_fiscalizacao_abastecimento/dados-fisc-a-partir-2019.xlsx")
 
 # PMQC — parâmetros físico-químicos (não conformidade de qualidade)
 pmqc = lake.pmqc.get(produto="GASOLINA C", start="2023-01")

@@ -17,6 +17,8 @@ _ANP_CSV_DEFAULTS: dict[str, Any] = {
     "low_memory": False,
 }
 
+_XLSX_EXTENSIONS = frozenset((".xlsx", ".xls"))
+
 
 def detect_encoding(path: Path, sample_bytes: int = 32_768) -> str:
     raw = path.read_bytes()[:sample_bytes]
@@ -62,7 +64,53 @@ def read_anp_zip(path: Path, pattern: str = "*.csv", **kwargs: Any) -> pd.DataFr
     return pd.concat(frames, ignore_index=True)
 
 
-def collect_files(directory: Path, extensions: tuple[str, ...] = (".csv",)) -> list[Path]:
+def read_anp_xlsx(path: Path, **kwargs: Any) -> pd.DataFrame:
+    """Lê uma planilha Excel (.xlsx/.xls) da ANP, concatenando todas as abas com dados."""
+    xl = pd.ExcelFile(path)
+    frames = []
+    for sheet in xl.sheet_names:
+        try:
+            df = pd.read_excel(xl, sheet_name=sheet, **kwargs)
+            if not df.empty:
+                frames.append(df)
+        except Exception:
+            pass
+    if not frames:
+        return pd.DataFrame()
+    return pd.concat(frames, ignore_index=True) if len(frames) > 1 else frames[0]
+
+
+def read_anp_json(path: Path, **kwargs: Any) -> pd.DataFrame:
+    """Lê um arquivo JSON da ANP, normalizando records ou arrays aninhados."""
+    import json as _json
+
+    raw = _json.loads(path.read_bytes())
+    if isinstance(raw, list):
+        return pd.json_normalize(raw, **kwargs)
+    # tenta encontrar a chave que contém a lista de registros
+    for key in ("data", "dados", "records", "results", "itens"):
+        if isinstance(raw.get(key), list):
+            return pd.json_normalize(raw[key], **kwargs)
+    # fallback: normaliza o objeto inteiro
+    return pd.json_normalize(raw, **kwargs)
+
+
+def read_anp_file(path: Path, **kwargs: Any) -> pd.DataFrame:
+    """Despacha para o leitor correto baseado na extensão do arquivo."""
+    suffix = path.suffix.lower()
+    if suffix == ".zip":
+        return read_anp_zip(path, **kwargs)
+    if suffix in _XLSX_EXTENSIONS:
+        return read_anp_xlsx(path, **kwargs)
+    if suffix == ".json":
+        return read_anp_json(path, **kwargs)
+    return read_anp_csv(path, **kwargs)
+
+
+def collect_files(
+    directory: Path,
+    extensions: tuple[str, ...] = (".csv", ".zip", ".xlsx"),
+) -> list[Path]:
     """Retorna todos os arquivos com as extensões dadas, em ordem."""
     return sorted(p for ext in extensions for p in directory.rglob(f"*{ext}"))
 
