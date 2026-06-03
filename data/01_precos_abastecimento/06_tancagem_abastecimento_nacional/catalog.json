@@ -1,0 +1,39 @@
+{
+  "dataset": "Tancagem do Abastecimento Nacional de Combustíveis",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/tancagem-do-abastecimento-nacional-de-combustiveis",
+  "description": "Dados mensais sobre a capacidade de armazenagem (tancagem) no abastecimento nacional de combustíveis.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Metadados - Tancagem",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-tancagem-do-abastecimento-nacional-de-combustiveis/metadados-tancagem.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Tancagem - Janeiro 2026",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-tancagem-do-abastecimento-nacional-de-combustiveis/dados-abertos/2026/janeiro.csv",
+      "format": "CSV",
+      "period": "2026-01"
+    },
+    {
+      "name": "Tancagem - Fevereiro 2026",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-tancagem-do-abastecimento-nacional-de-combustiveis/dados-abertos/2026/fevereiro.csv",
+      "format": "CSV",
+      "period": "2026-02"
+    },
+    {
+      "name": "Tancagem - Março 2026",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-tancagem-do-abastecimento-nacional-de-combustiveis/dados-abertos/2026/marco.csv",
+      "format": "CSV",
+      "period": "2026-03"
+    },
+    {
+      "name": "Tancagem - Abril 2026",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-tancagem-do-abastecimento-nacional-de-combustiveis/dados-abertos/2026/abril.csv",
+      "format": "CSV",
+      "period": "2026-04"
+    }
+  ],
+  "notes": "Arquivos mensais disponíveis de Jun/2022 até o presente. Padrão de URL: arquivos/arquivos-tancagem-do-abastecimento-nacional-de-combustiveis/dados-abertos/{ano}/{mes}.csv"
+}

@@ -1,0 +1,21 @@
+{
+  "dataset": "Dados Cadastrais das Revendas de GLP",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-cadastrais-das-revendas-de-gas-liquefeito-de-petroleo",
+  "description": "Dados cadastrais dos revendedores de Gás Liquefeito de Petróleo (GLP) regulados pela ANP.",
+  "update_frequency": "Contínua",
+  "resources": [
+    {
+      "name": "Metadados - Revendas de GLP",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-dados-cadastrais-das-revendas-de-gas-liquefeito-de-petroleo-glp/metadados-revenda-glp.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Dados Cadastrais dos Revendedores de GLP",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-dados-cadastrais-das-revendas-de-gas-liquefeito-de-petroleo-glp/cadastro-revendas-glp.csv",
+      "format": "CSV",
+      "period": "Atual",
+      "updated": "2026-06-02"
+    }
+  ]
+}

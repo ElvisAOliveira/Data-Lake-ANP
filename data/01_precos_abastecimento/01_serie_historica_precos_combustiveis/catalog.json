@@ -1,0 +1,331 @@
+{
+  "dataset": "Série Histórica de Preços de Combustíveis e de GLP",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/serie-historica-de-precos-de-combustiveis",
+  "description": "Levantamento semanal de preços de combustíveis automotivos e GLP P13, realizado em cumprimento à Lei do Petróleo (Lei 9478/1997, Art. 8).",
+  "update_frequency": "Semanal",
+  "resources": [
+    {
+      "name": "Metadados - Série Histórica de Preços de Combustíveis",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/metadados-serie-historica-precos-combustiveis-1.pdf",
+      "format": "PDF",
+      "period": null,
+      "updated": "2026-03-06"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2025",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2025-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2025-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2025",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2025-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2025-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2024",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2024-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2024-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2024",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2024-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2024-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2023",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2023-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2023-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2023",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2023-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2023-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2022",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2022-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2022-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2022",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2022-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2022-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2021",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2021-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2021-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2021",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2021-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2021-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2020",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2020-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2020-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2020",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2020-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2020-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2019",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2019-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2019-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2019",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2019-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2019-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2018",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2018-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2018-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2018",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2018-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2018-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2017",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2017-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2017-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2017",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2017-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2017-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2016",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2016-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2016-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2016",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2016-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2016-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2015",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2015-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2015-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2015",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2015-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2015-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2014",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2014-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2014-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2014",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2014-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2014-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2013",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2013-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2013-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2013",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2013-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2013-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2012",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2012-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2012-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2012",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2012-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2012-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2011",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2011-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2011-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2011",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2011-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2011-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2010",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2010-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2010-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2010",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2010-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2010-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2009",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2009-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2009-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2009",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2009-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2009-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2008",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2008-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2008-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2008",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2008-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2008-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2007",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2007-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2007-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2007",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2007-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2007-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2006",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2006-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2006-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2006",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2006-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2006-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2005",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2005-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2005-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2005",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2005-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2005-S1"
+    },
+    {
+      "name": "Combustíveis Automotivos - 2º Semestre 2004",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2004-02.zip",
+      "format": "ZIP/CSV",
+      "period": "2004-S2"
+    },
+    {
+      "name": "Combustíveis Automotivos - 1º Semestre 2004",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/ca/ca-2004-01.zip",
+      "format": "ZIP/CSV",
+      "period": "2004-S1"
+    },
+    {
+      "name": "GLP P13 - 2º Semestre 2025",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/glp/glp-2025-02.csv",
+      "format": "CSV",
+      "period": "2025-S2"
+    },
+    {
+      "name": "GLP P13 - 1º Semestre 2025",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsas/glp/glp-2025-01.csv",
+      "format": "CSV",
+      "period": "2025-S1"
+    },
+    {
+      "name": "Diesel S-500/S-10 e GNV - Mensal Abril 2026",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsan/2026/04-dados-abertos-precos-diesel-gnv.xlsx",
+      "format": "XLSX",
+      "period": "2026-04"
+    },
+    {
+      "name": "Gasolina C e Etanol Hidratado - Mensal Abril 2026",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsan/2026/04-dados-abertos-precos-gasolina-etanol.xlsx",
+      "format": "XLSX",
+      "period": "2026-04"
+    },
+    {
+      "name": "GLP P13 - Mensal Abril 2026",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/dsan/2026/04-dados-abertos-precos-glp.xlsx",
+      "format": "XLSX",
+      "period": "2026-04"
+    },
+    {
+      "name": "Diesel S-500/S-10 e GNV - Últimas 4 Semanas",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/qus/ultimas-4-semanas-diesel-gnv.csv",
+      "format": "CSV",
+      "period": "Atualização contínua (últimas 4 semanas)",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "Gasolina C e Etanol Hidratado - Últimas 4 Semanas",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/qus/ultimas-4-semanas-gasolina-etanol.csv",
+      "format": "CSV",
+      "period": "Atualização contínua (últimas 4 semanas)",
+      "updated": "2026-05-29"
+    },
+    {
+      "name": "GLP P13 - Últimas 4 Semanas",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/shpc/qus/ultimas-4-semanas-glp.csv",
+      "format": "CSV",
+      "period": "Atualização contínua (últimas 4 semanas)",
+      "updated": "2026-05-29"
+    }
+  ],
+  "notes": "Arquivos mensais (CSV) de Jan/2023 a Abr/2026 disponíveis para Diesel/GNV, Gasolina/Etanol e GLP com padrão de URL: arquivos/shpc/dsan/{ano}/{mm}-dados-abertos-precos-{tipo}.csv. Arquivos semestrais de GLP P13 de 2004 a 2024 com padrão: arquivos/shpc/dsas/glp/glp-{ano}-{01|02}.csv"
+}

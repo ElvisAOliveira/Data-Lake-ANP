@@ -1,0 +1,28 @@
+{
+  "dataset": "Capacidade de Armazenagem de Terminais",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/capacidade-de-armazenagem-de-terminais",
+  "description": "Dados sobre a capacidade de armazenagem de terminais de combustíveis autorizados pela ANP.",
+  "update_frequency": "Periódica",
+  "resources": [
+    {
+      "name": "Metadados - Capacidade de Armazenagem de Terminais",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/cat/metadados-capacidade-armazenagem-terminais-novo.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Capacidade de Armazenagem de Terminais",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/cat/capacidade-armazenagem-terminais.csv",
+      "format": "CSV",
+      "period": "Atual",
+      "updated": "2025-04-02"
+    },
+    {
+      "name": "Capacidade de Armazenagem de Terminais (Excel)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/cat/capacidade-armazenagem-terminais.xlsx",
+      "format": "XLSX",
+      "period": "Atual",
+      "updated": "2025-04-02"
+    }
+  ]
+}

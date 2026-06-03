@@ -1,0 +1,21 @@
+{
+  "dataset": "Dados Cadastrais dos Revendedores Varejistas de Combustíveis Automotivos",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/dados-cadastrais-dos-revendedores-varejistas-de-combustiveis-automotivos",
+  "description": "Dados cadastrais dos postos revendedores varejistas de combustíveis automotivos autorizados pela ANP.",
+  "update_frequency": "Contínua",
+  "resources": [
+    {
+      "name": "Metadados - Revendedores Varejistas de Combustíveis Automotivos",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-dados-cadastrais-dos-revendedores-varejistas-de-combustiveis-automotivos/metadados-revendedores-varejistas-combustiveis-automoveis.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Dados Cadastrais dos Revendedores Varejistas de Combustíveis Automotivos",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/arquivos-dados-cadastrais-dos-revendedores-varejistas-de-combustiveis-automotivos/dados-cadastrais-revendedores-varejistas-combustiveis-automoveis.csv",
+      "format": "CSV",
+      "period": "Atual",
+      "updated": "2026-06-02"
+    }
+  ]
+}

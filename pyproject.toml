@@ -1,0 +1,27 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.backends.legacy:build"
+
+[project]
+name = "anp-lake"
+version = "0.1.0"
+description = "SDK Python para o Data Lake ANP — Agência Nacional do Petróleo, Gás Natural e Biocombustíveis"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "pandas>=2.0",
+    "requests>=2.31",
+    "chardet>=5.0",
+]
+
+[project.optional-dependencies]
+viz = ["matplotlib>=3.7", "seaborn>=0.13"]
+geo = ["geopandas>=0.14", "shapely>=2.0"]
+dev = ["pytest>=7.4", "ipykernel>=6.0", "jupyter>=1.0"]
+all = ["anp-lake[viz,geo,dev]"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"anp_lake" = ["py.typed"]

@@ -1,0 +1,52 @@
+{
+  "dataset": "Programa de Monitoramento da Qualidade dos Combustíveis (PMQC)",
+  "source_url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/pmqc-programa-de-monitoramento-da-qualidade-dos-combustiveis",
+  "description": "Resultados mensais do PMQC, com amostras avaliadas por laboratórios contratados pela ANP em postos de todo o Brasil. Dados de 2016 a 2026.",
+  "update_frequency": "Mensal",
+  "resources": [
+    {
+      "name": "Metadados - PMQC",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pmqc/metadados-pmqc.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "Tutorial - Carregamento no Excel",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pmqc/tutorial-pmqc.pdf",
+      "format": "PDF",
+      "period": null
+    },
+    {
+      "name": "PMQC - Abril 2026 (CSV)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pmqc/pmqc_2026_04.csv",
+      "format": "CSV",
+      "period": "2026-04",
+      "updated": "2026-05-11"
+    },
+    {
+      "name": "PMQC - Abril 2026 (JSON)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pmqc/pmqc_2026_04.json",
+      "format": "JSON",
+      "period": "2026-04"
+    },
+    {
+      "name": "PMQC - Março 2026 (CSV)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pmqc/pmqc_2026_03.csv",
+      "format": "CSV",
+      "period": "2026-03"
+    },
+    {
+      "name": "PMQC - Fevereiro 2026 (CSV)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pmqc/pmqc_2026_02.csv",
+      "format": "CSV",
+      "period": "2026-02"
+    },
+    {
+      "name": "PMQC - Janeiro 2026 (CSV)",
+      "url": "https://www.gov.br/anp/pt-br/centrais-de-conteudo/dados-abertos/arquivos/pmqc/pmqc_2026_01.csv",
+      "format": "CSV",
+      "period": "2026-01"
+    }
+  ],
+  "notes": "Arquivos mensais em CSV e JSON disponíveis de Jan/2016 a Abr/2026. Padrão de URL: arquivos/pmqc/pmqc_{AAAA}_{MM}.csv e pmqc_{AAAA}_{MM}.json. Total aproximado: ~124 arquivos CSV + 124 arquivos JSON."
+}
