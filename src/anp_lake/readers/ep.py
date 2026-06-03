@@ -29,6 +29,10 @@ class EPReader(BaseReader):
 
     _subdir = "03_exploracao_producao"
 
+    def get(self, **kwargs) -> pd.DataFrame:
+        """Wrapper genérico — retorna concessionários por padrão."""
+        return self.concessionarios(**kwargs)
+
     def concessionarios(
         self,
         operador: str | list[str] | None = None,
@@ -193,6 +197,111 @@ class EPReader(BaseReader):
                 df[col] = pd.to_numeric(df[col], errors="coerce")
         return df
 
+    def resultado_poco(
+        self,
+        bacia: str | list[str] | None = None,
+        resultado: str | list[str] | None = None,
+    ) -> pd.DataFrame:
+        """Taxa de sucesso exploratório por poço e bacia (DS39).
+
+        Parameters
+        ----------
+        bacia:
+            Filtra por bacia sedimentar. Ex: ``"Campos"`` ou ``["Campos", "Santos"]``.
+        resultado:
+            Filtra por resultado. Valores típicos: ``"Seco"``,
+            ``"Com indícios"`` ou ``"Descoberta comercial"``.
+
+        Returns
+        -------
+        pd.DataFrame
+            Colunas: poco, bacia, operador, resultado, data, profundidade_m
+        """
+        path = (
+            self._data_dir / "05_dados_tecnicos"
+            / "39_resultado_poco" / "resultado-poco.csv"
+        )
+        self._check_file(path)
+        df = read_anp_csv(path)
+        df = self._clean_resultado_poco(df)
+        df = self._filter_str_col(df, "bacia", bacia)
+        df = self._filter_str_col(df, "resultado", resultado)
+        return df.reset_index(drop=True)
+
+    def taxa_sucesso_por_bacia(self) -> pd.DataFrame:
+        """Percentual de poços com descoberta comercial por bacia sedimentar (DS39).
+
+        Útil como prior para estimar valor esperado de blocos inexplorados.
+
+        Returns
+        -------
+        pd.DataFrame
+            Colunas: bacia, total_pocos, descobertas, sucesso_pct
+        """
+        df = self.resultado_poco()
+        if df.empty:
+            return df
+        tab = (
+            df.groupby("bacia")["resultado"]
+            .value_counts()
+            .unstack(fill_value=0)
+            .reset_index()
+        )
+        tab.columns.name = None
+        descoberta_cols = [c for c in tab.columns if "descoberta" in str(c).lower() or "comercial" in str(c).lower()]
+        tab["total_pocos"] = tab.drop(columns="bacia").sum(axis=1)
+        tab["descobertas"] = tab[descoberta_cols].sum(axis=1) if descoberta_cols else 0
+        tab["sucesso_pct"] = (tab["descobertas"] / tab["total_pocos"] * 100).round(1)
+        return tab[["bacia", "total_pocos", "descobertas", "sucesso_pct"]].sort_values(
+            "sucesso_pct", ascending=False
+        ).reset_index(drop=True)
+
+    def conteudo_local(
+        self,
+        operador: str | list[str] | None = None,
+        tipo: str | None = None,
+    ) -> pd.DataFrame:
+        """Conformidade de conteúdo local: aditamentos (DS30) e fiscalização (DS31).
+
+        Parameters
+        ----------
+        operador:
+            Filtra por nome de operador.
+        tipo:
+            ``"aditamento"`` (DS30), ``"fiscalizacao"`` (DS31), ou None (ambos).
+
+        Returns
+        -------
+        pd.DataFrame
+            Colunas: operador, contrato, cl_obrigatorio_pct, cl_realizado_pct,
+            gap_cl (positivo = abaixo da cota → risco de multa), tipo
+        """
+        dfs = []
+        if tipo in (None, "aditamento"):
+            p = (
+                self._data_dir / self._subdir
+                / "30_aditamento_conteudo_local" / "aditamento-conteudo-local.csv"
+            )
+            if p.exists():
+                dfs.append(self._clean_conteudo_local(read_anp_csv(p), "aditamento"))
+
+        if tipo in (None, "fiscalizacao"):
+            for fname in ("desenvolvimento-offshore.csv", "desenvolvimento-terrestre.csv"):
+                p = (
+                    self._data_dir / self._subdir
+                    / "31_fiscalizacao_conteudo_local" / fname
+                )
+                if p.exists():
+                    dfs.append(self._clean_conteudo_local(read_anp_csv(p), "fiscalizacao"))
+
+        if not dfs:
+            raise FileNotFoundError(
+                f"Arquivos de conteúdo local não encontrados em {self._data_dir / self._subdir}.\n"
+                "Execute ANPDataLake.download() para baixar os dados."
+            )
+        out = pd.concat(dfs, ignore_index=True)
+        return self._filter_str_col(out, "operador", operador)
+
     # ── Internos ───────────────────────────────────────────────────────────
 
     @staticmethod
@@ -257,6 +366,43 @@ class EPReader(BaseReader):
         for col in ("operador", "uf", "localizacao", "tipo"):
             if col in df.columns:
                 df[col] = df[col].astype("category")
+        return df
+
+    def _clean_resultado_poco(self, df: pd.DataFrame) -> pd.DataFrame:
+        rename = {
+            "Poço": "poco", "Nome do Poço": "poco",
+            "Bacia Sedimentar": "bacia", "Bacia": "bacia",
+            "Operador": "operador",
+            "Resultado": "resultado",
+            "Data de Conclusão": "data", "Data": "data",
+            "Profundidade Total (m)": "profundidade_m",
+        }
+        df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
+        if "data" in df.columns:
+            df["data"] = pd.to_datetime(df["data"], errors="coerce")
+        if "profundidade_m" in df.columns:
+            df["profundidade_m"] = pd.to_numeric(df["profundidade_m"], errors="coerce")
+        for col in ("bacia", "resultado", "operador"):
+            if col in df.columns:
+                df[col] = df[col].astype("category")
+        return df
+
+    def _clean_conteudo_local(self, df: pd.DataFrame, tipo: str) -> pd.DataFrame:
+        rename = {
+            "Operador": "operador",
+            "Contrato": "contrato",
+            "Percentual de CL Obrigatório (%)": "cl_obrigatorio_pct",
+            "Percentual de CL Realizado (%)": "cl_realizado_pct",
+            "Fase": "fase",
+            "Etapa": "etapa",
+        }
+        df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
+        for col in ("cl_obrigatorio_pct", "cl_realizado_pct"):
+            if col in df.columns:
+                df[col] = pd.to_numeric(df[col], errors="coerce")
+        if "cl_obrigatorio_pct" in df.columns and "cl_realizado_pct" in df.columns:
+            df["gap_cl"] = df["cl_obrigatorio_pct"] - df["cl_realizado_pct"].fillna(0)
+        df["tipo"] = tipo
         return df
 
     @staticmethod

@@ -42,6 +42,10 @@ class ParticipacoesReader(BaseReader):
 
     _subdir = "03_exploracao_producao/32_participacoes_governamentais"
 
+    def get(self, **kwargs) -> pd.DataFrame:
+        """Wrapper genérico — retorna royalties por padrão."""
+        return self.royalties(**kwargs)
+
     def royalties(
         self,
         ente: _TipoEnte | None = None,

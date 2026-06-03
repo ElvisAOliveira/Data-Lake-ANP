@@ -5,6 +5,8 @@ from .biocombustiveis import BiocombustiveisReader
 from .participacoes import ParticipacoesReader
 from .ep import EPReader
 from .pmqc import PMQCReader
+from .gas import GasReader
+from .logistica import LogisticaReader
 
 __all__ = [
     "PrecosReader",
@@ -14,4 +16,6 @@ __all__ = [
     "ParticipacoesReader",
     "EPReader",
     "PMQCReader",
+    "GasReader",
+    "LogisticaReader",
 ]

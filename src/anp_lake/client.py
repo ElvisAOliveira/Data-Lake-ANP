@@ -21,6 +21,13 @@ Acesso a readers:
     >>> df = lake.pmqc.taxa_conformidade_por_estado("GASOLINA C")
     >>> df = lake.processamento.ranking_refinarias(ano=2024)
     >>> df = lake.comercio_exterior.balanca_comercial("petroleo")
+    >>> df = lake.gas.comercializacao(segmento="distribuidoras")
+    >>> df = lake.gas.spread_segmentos()
+    >>> df = lake.logistica.days_of_cover(produto="ÓLEO DIESEL")
+    >>> df = lake.logistica.aquaviario(start="2023-01")
+    >>> df = lake.ep.resultado_poco(bacia="Campos")
+    >>> df = lake.ep.taxa_sucesso_por_bacia()
+    >>> df = lake.ep.conteudo_local(operador="PETROBRAS")
 
 Gestão de atualizações:
 
@@ -43,6 +50,8 @@ from .download import ANPDownloader
 from .readers import (
     BiocombustiveisReader,
     EPReader,
+    GasReader,
+    LogisticaReader,
     ParticipacoesReader,
     PMQCReader,
     PrecosReader,
@@ -98,6 +107,13 @@ class ANPDataLake:
     comercio_exterior : ComercioExteriorReader
         DS21 — Importações e exportações de petróleo, derivados e etanol.
 
+    gas : GasReader
+        DS20/DS22 — Movimentação em gasodutos e comercialização de gás natural.
+
+    logistica : LogisticaReader
+        DS06/DS07/DS18/DS19 — Tancagem, terminais, movimentação de derivados
+        e terminais aquaviários.
+
     updates : UpdateManager
         Gerenciamento de atualizações: detecção de dados novos, download
         incremental e histórico de sincronização.
@@ -116,6 +132,8 @@ class ANPDataLake:
         self._pmqc: PMQCReader | None = None
         self._processamento: ProcessamentoReader | None = None
         self._comercio_exterior: ComercioExteriorReader | None = None
+        self._gas: GasReader | None = None
+        self._logistica: LogisticaReader | None = None
         self._updates: UpdateManager | None = None
         self._downloader: ANPDownloader | None = None
 
@@ -174,6 +192,18 @@ class ANPDataLake:
         if self._comercio_exterior is None:
             self._comercio_exterior = ComercioExteriorReader(self._data_dir)
         return self._comercio_exterior
+
+    @property
+    def gas(self) -> GasReader:
+        if self._gas is None:
+            self._gas = GasReader(self._data_dir)
+        return self._gas
+
+    @property
+    def logistica(self) -> LogisticaReader:
+        if self._logistica is None:
+            self._logistica = LogisticaReader(self._data_dir)
+        return self._logistica
 
     @property
     def updates(self) -> UpdateManager:
@@ -282,6 +312,8 @@ class ANPDataLake:
             "pmqc":               self.pmqc,
             "processamento":      self.processamento,
             "comercio_exterior":  self.comercio_exterior,
+            "gas":                self.gas,
+            "logistica":          self.logistica,
         }
         return {
             name: {
@@ -296,5 +328,5 @@ class ANPDataLake:
         n_com_dados = sum(1 for v in self.status().values() if v["tem_dados"])
         return (
             f"ANPDataLake(data_dir='{self._data_dir}', "
-            f"readers_com_dados={n_com_dados}/9)"
+            f"readers_com_dados={n_com_dados}/11)"
         )
