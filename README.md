@@ -115,6 +115,29 @@ df_ry  = royalty_yield(lake.participacoes.royalties(), lake.producao.get(), bren
 cs     = crack_spread_321(lake.processamento.mix_de_derivados(), price_crude_usd=70)
 ```
 
+## Camada de análise (correlação e ML multi-dataset)
+
+Para correlacionar séries entre datasets e montar features de ML sem reescrever a
+cola de alinhamento de período/merge:
+
+```python
+from anp_lake import ANPDataLake, analysis
+
+lake = ANPDataLake()
+
+cat   = lake.catalog()                              # menu machine-readable de séries
+panel = lake.build_panel(                           # painel mensal alinhado
+    ["precos.gasolina_c", "vendas.gasolina_c", "producao.petroleo"],
+    freq="M", start="2015-01",
+)
+corr  = analysis.correlation_matrix(panel)          # matriz de correlação
+ll    = analysis.lead_lag_corr(panel, target="vendas_gasolina_c", max_lag=12)
+feats = analysis.ts_features(panel["vendas_gasolina_c"].dropna(), trend=True)
+```
+
+Ver [AGENTS.md](AGENTS.md) (seção "Camada de análise para agentes") e
+`examples/13_painel_correlacao_ml.py`.
+
 ## Gestão de Atualizações
 
 ```python
@@ -137,6 +160,8 @@ Data-Lake-ANP/
 │       ├── __init__.py
 │       ├── client.py                  # ANPDataLake — ponto de entrada único
 │       ├── download.py                # download via CKAN API
+│       ├── catalog.py                 # catálogo machine-readable de séries (descoberta p/ agentes)
+│       ├── analysis.py                # painel multi-dataset, correlação, lead/lag, features ML
 │       ├── metrics.py                 # métricas de investment banking (funções puras)
 │       ├── updates.py / updates/      # gerenciamento de atualizações incrementais
 │       ├── readers/
@@ -179,7 +204,8 @@ Data-Lake-ANP/
     ├── 09_mercado_gas_natural.py
     ├── 10_declinio_backtesting.py     # fitting + backtesting de curva de declínio
     ├── 11_demanda_walk_forward.py     # walk-forward rigoroso XGBoost × SARIMA
-    └── 12_monte_carlo_valuation.py    # Monte Carlo valuation E&P (50k cenários)
+    ├── 12_monte_carlo_valuation.py    # Monte Carlo valuation E&P (50k cenários)
+    └── 13_painel_correlacao_ml.py     # catálogo → painel → correlação → lead/lag → ML
 ```
 
 ## Datasets cobertos

@@ -70,6 +70,88 @@ print(lake)
 
 ---
 
+## Camada de análise para agentes (economia de tokens)
+
+> **Leia esta seção antes de escrever qualquer código de correlação ou ML.**
+> Para correlacionar séries entre datasets e construir matrizes de features, **não
+> reescreva** a cola de `to_period` / `astype(str)` / `merge` / lags. O SDK já
+> oferece quatro primitivas que fazem isso de forma correta e em uma chamada.
+> Usá-las economiza tokens e elimina erros sutis de alinhamento de frequência.
+
+### Fluxo recomendado: catálogo → painel → correlação → features → ML
+
+```python
+from anp_lake import ANPDataLake, analysis
+
+lake = ANPDataLake()
+
+# 1) Descubra as séries disponíveis (LEITURA ÚNICA — não inspecione DataFrames).
+cat = lake.catalog()          # list[dict]: key, label, reader, unit, freq, agg, ...
+#    Cada 'key' pode ser passada diretamente ao build_panel.
+
+# 2) Monte um painel mensal alinhado de várias séries de uma vez.
+panel = lake.build_panel(
+    ["precos.gasolina_c", "vendas.gasolina_c", "producao.petroleo",
+     "participacoes.royalties", "biocombustiveis.biodiesel"],
+    freq="M", start="2015-01",          # freq: "M"|"Q"|"Y"|"W"
+)
+# → DataFrame largo: índice = PeriodIndex (mensal), uma coluna por série (label).
+#   Séries sem dados locais são puladas com aviso — nunca quebra.
+
+# 3) Matriz de correlação (cuida de sobreposição parcial via min_overlap).
+corr = analysis.correlation_matrix(panel, min_overlap=12)
+
+# 4) Correlação lead/lag contra um alvo (dezenas de variáveis × ±lags).
+ll = analysis.lead_lag_corr(panel, target="vendas_gasolina_c", max_lag=12)
+#   lag > 0  →  a variável ANTECEDE (lidera) o alvo em 'lag' períodos:
+#               variavel(t-lag) prevê alvo(t).  lag < 0 → reage ao alvo.
+#   formato longo (tidy): variable, lag, corr, n_overlap.
+
+# 5) Features de ML (lags, médias móveis com shift(1), sazonalidade) → modelo.
+feats = analysis.ts_features(panel["vendas_gasolina_c"].dropna(),
+                             lags=(1,2,3,12), rolls=(3,12), seasonal=True, trend=True)
+X = feats.drop(columns=["vendas_gasolina_c"]); y = feats["vendas_gasolina_c"]
+```
+
+### As quatro primitivas
+
+| Função | Para quê | Retorno |
+|---|---|---|
+| `lake.catalog()` | Menu machine-readable das ~18 séries temporais | `list[dict]` |
+| `lake.build_panel(series, freq, start, end, how)` | Alinhar N séries num painel largo (linhas=período) | wide `DataFrame` |
+| `analysis.correlation_matrix(panel, min_overlap=12)` | Matriz de correlação robusta a sobreposição parcial | `DataFrame` |
+| `analysis.lead_lag_corr(panel, target, max_lag=12)` | Correlação defasada lead/lag vs alvo | tidy `DataFrame` |
+| `analysis.ts_features(serie, lags, rolls, seasonal, trend)` | Matriz de features para ML | `DataFrame` (com `dropna`) |
+
+Atalhos no cliente: `lake.correlation_matrix(series, ...)` e
+`lake.lead_lag(series, target, ...)` montam o painel e analisam em uma só chamada.
+
+### Séries ad-hoc (fora do catálogo)
+
+Para uma série que não está no catálogo, passe um **spec explícito** em `build_panel`:
+
+```python
+panel = lake.build_panel([
+    "precos.diesel_s10",                                  # chave do catálogo
+    {"reader": "comercio_exterior", "method": "serie_temporal",
+     "kwargs": {"produto": "diesel", "tipo": "importacoes"},
+     "date_col": "periodo", "value_col": "volume",
+     "label": "import_diesel", "agg": "sum"},             # spec explícito
+], freq="M")
+```
+
+### Semântica de agregação (correção)
+
+Cada série declara como colapsa para um valor por período: **`sum`** para fluxos e
+valores (volume, R$ — vendas, produção, royalties), **`mean`** para grandezas
+intensivas (preço, taxa %). Isso está no catálogo (`agg`) e é aplicado tanto na
+colagem de múltiplas linhas no mesmo período quanto na reamostragem entre
+frequências. Em specs ad-hoc, **defina `agg` corretamente** — somar preços é erro.
+
+Exemplo completo de ponta a ponta em [`examples/13_painel_correlacao_ml.py`](examples/13_painel_correlacao_ml.py).
+
+---
+
 ## Readers disponíveis
 
 Cada reader é acessado como atributo do cliente. Todos retornam `pd.DataFrame`.
@@ -1666,6 +1748,7 @@ if not concession.empty:
 | `10_declinio_backtesting.py` | Arps exp. vs. hiperbólico, bootstrap IC 90%, rolling-origin backtest, PV10 P10/P50/P90 × Brent | DS14 |
 | `11_demanda_walk_forward.py` | XGBoost × SARIMA × Naive, 8-fold walk-forward, acurácia direcional, forecast IC 95% | DS17, DS01 |
 | `12_monte_carlo_valuation.py` | Monte Carlo 50k cenários, Cholesky corr., tornado de sensibilidade, sumário Bear/Base/Bull | DS14, DS32 |
+| `13_painel_correlacao_ml.py` | Catálogo → build_panel → matriz de correlação → lead/lag → ts_features → GradientBoosting walk-forward | DS01, DS13, DS16, DS17, DS32 |
 
 ---
 

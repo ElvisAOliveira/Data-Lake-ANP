@@ -352,6 +352,76 @@ class ANPDataLake:
         """Lista de nomes de datasets suportados pelo SDK."""
         return self._dl.DATASETS
 
+    # ── Camada de análise para agentes ────────────────────────────────────
+
+    def catalog(self) -> list[dict]:
+        """Catálogo machine-readable das séries temporais disponíveis.
+
+        Leitura única para um agente consumidor descobrir, sem inspecionar
+        DataFrames, quais séries existem e como montá-las. Cada item traz
+        key, label, reader, método, unidade, frequência e semântica de agregação.
+
+        Returns
+        -------
+        list[dict]
+            Ver ``anp_lake.catalog.catalog_dict()``.
+        """
+        from . import catalog as _catalog
+        return _catalog.catalog_dict()
+
+    def build_panel(
+        self,
+        series: list,
+        freq: str = "M",
+        start: str | None = None,
+        end: str | None = None,
+        how: str = "outer",
+    ) -> "pd.DataFrame":
+        """Monta um painel largo alinhado a partir de várias séries do catálogo.
+
+        Aceita chaves do catálogo (ver ``self.catalog()``) e/ou specs explícitos.
+        Linhas = período, colunas = séries — pronto para correlação e ML.
+        Ver ``anp_lake.analysis.build_panel`` para detalhes.
+        """
+        from . import analysis as _analysis
+        return _analysis.build_panel(self, series, freq=freq, start=start,
+                                     end=end, how=how)
+
+    def correlation_matrix(
+        self,
+        series: list,
+        freq: str = "M",
+        start: str | None = None,
+        end: str | None = None,
+        method: str = "pearson",
+        min_overlap: int = 12,
+    ) -> "pd.DataFrame":
+        """Atalho: monta o painel das séries e devolve a matriz de correlação."""
+        from . import analysis as _analysis
+        panel = _analysis.build_panel(self, series, freq=freq, start=start, end=end)
+        return _analysis.correlation_matrix(panel, method=method,
+                                            min_overlap=min_overlap)
+
+    def lead_lag(
+        self,
+        series: list,
+        target: str,
+        freq: str = "M",
+        start: str | None = None,
+        end: str | None = None,
+        max_lag: int = 12,
+        method: str = "pearson",
+        min_overlap: int = 12,
+    ) -> "pd.DataFrame":
+        """Atalho: monta o painel e devolve a correlação lead/lag vs ``target``.
+
+        ``target`` deve ser o ``label`` de uma das séries (não a chave).
+        """
+        from . import analysis as _analysis
+        panel = _analysis.build_panel(self, series, freq=freq, start=start, end=end)
+        return _analysis.lead_lag_corr(panel, target=target, max_lag=max_lag,
+                                       method=method, min_overlap=min_overlap)
+
     # ── Catálogo e status ─────────────────────────────────────────────────
 
     def status(self) -> dict[str, dict]:
