@@ -40,6 +40,9 @@ from .readers import (
     ProducaoReader,
     VendasReader,
 )
+from .readers.processamento import ProcessamentoReader
+from .readers.comercio_exterior import ComercioExteriorReader
+from .updates import UpdateManager, UpdateReport, UpdateResult
 
 __version__ = "0.1.0"
 __author__ = "Data Lake ANP"
@@ -53,4 +56,9 @@ __all__ = [
     "ParticipacoesReader",
     "EPReader",
     "PMQCReader",
+    "ProcessamentoReader",
+    "ComercioExteriorReader",
+    "UpdateManager",
+    "UpdateReport",
+    "UpdateResult",
 ]

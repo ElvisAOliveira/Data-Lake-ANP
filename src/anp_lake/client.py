@@ -19,6 +19,15 @@ Acesso a readers:
     >>> df = lake.participacoes.ranking_campos(top_n=10, ano=2023)
     >>> df = lake.ep.incidentes(start="2020-01")
     >>> df = lake.pmqc.taxa_conformidade_por_estado("GASOLINA C")
+    >>> df = lake.processamento.ranking_refinarias(ano=2024)
+    >>> df = lake.comercio_exterior.balanca_comercial("petroleo")
+
+Gestão de atualizações:
+
+    >>> report = lake.updates.check()               # verifica novidades
+    >>> lake.updates.update_stale()                 # baixa o que mudou
+    >>> print(lake.updates.status_report())         # status completo
+    >>> agenda = lake.updates.next_update_schedule()
 
 Download:
 
@@ -40,6 +49,9 @@ from .readers import (
     ProducaoReader,
     VendasReader,
 )
+from .readers.processamento import ProcessamentoReader
+from .readers.comercio_exterior import ComercioExteriorReader
+from .updates import UpdateManager
 
 
 class ANPDataLake:
@@ -57,28 +69,38 @@ class ANPDataLake:
     Attributes
     ----------
     precos : PrecosReader
-        Série histórica de preços de combustíveis e GLP (DS01).
+        DS01 — Série histórica de preços de combustíveis e GLP.
         Dados semanais de ~50.000 postos em todo o Brasil, 2004–atual.
 
     producao : ProducaoReader
-        Produção de petróleo e gás por estado (DS13) e por poço (DS14).
+        DS13/DS14 — Produção de petróleo e gás por estado e por poço.
         Séries mensais desde 1997; granularidade de poço desde 2005.
 
     vendas : VendasReader
-        Vendas de derivados de petróleo e biocombustíveis (DS17).
+        DS17 — Vendas de derivados de petróleo e biocombustíveis.
         Série histórica de 79 anos (1947–atual).
 
     biocombustiveis : BiocombustiveisReader
-        Produção de biodiesel e etanol por região (DS16).
+        DS16 — Produção de biodiesel e etanol por região.
 
     participacoes : ParticipacoesReader
-        Royalties e participação especial por campo/UF/município (DS32).
+        DS32 — Royalties e participação especial por campo/UF/município.
 
     ep : EPReader
-        Contratos, blocos, licitações e incidentes de E&P (DS24/DS28/DS29/DS33).
+        DS24/DS28/DS29/DS33 — Contratos, blocos, licitações e incidentes E&P.
 
     pmqc : PMQCReader
-        Resultados de conformidade de combustíveis em postos varejistas (DS09).
+        DS09 — Resultados de conformidade de combustíveis em postos varejistas.
+
+    processamento : ProcessamentoReader
+        DS15 — Processamento de petróleo e produção de derivados por refinaria.
+
+    comercio_exterior : ComercioExteriorReader
+        DS21 — Importações e exportações de petróleo, derivados e etanol.
+
+    updates : UpdateManager
+        Gerenciamento de atualizações: detecção de dados novos, download
+        incremental e histórico de sincronização.
     """
 
     def __init__(self, data_dir: str | Path | None = None) -> None:
@@ -92,6 +114,9 @@ class ANPDataLake:
         self._participacoes: ParticipacoesReader | None = None
         self._ep: EPReader | None = None
         self._pmqc: PMQCReader | None = None
+        self._processamento: ProcessamentoReader | None = None
+        self._comercio_exterior: ComercioExteriorReader | None = None
+        self._updates: UpdateManager | None = None
         self._downloader: ANPDownloader | None = None
 
     # ── Readers ──────────────────────────────────────────────────────────
@@ -137,6 +162,25 @@ class ANPDataLake:
         if self._pmqc is None:
             self._pmqc = PMQCReader(self._data_dir)
         return self._pmqc
+
+    @property
+    def processamento(self) -> ProcessamentoReader:
+        if self._processamento is None:
+            self._processamento = ProcessamentoReader(self._data_dir)
+        return self._processamento
+
+    @property
+    def comercio_exterior(self) -> ComercioExteriorReader:
+        if self._comercio_exterior is None:
+            self._comercio_exterior = ComercioExteriorReader(self._data_dir)
+        return self._comercio_exterior
+
+    @property
+    def updates(self) -> UpdateManager:
+        """Gerenciador de atualizações do data lake."""
+        if self._updates is None:
+            self._updates = UpdateManager(self._data_dir)
+        return self._updates
 
     # ── Download ──────────────────────────────────────────────────────────
 
@@ -229,13 +273,15 @@ class ANPDataLake:
             Mapeamento reader_name → {arquivos: int, tem_dados: bool}
         """
         readers = {
-            "precos":           self.precos,
-            "producao":         self.producao,
-            "vendas":           self.vendas,
-            "biocombustiveis":  self.biocombustiveis,
-            "participacoes":    self.participacoes,
-            "ep":               self.ep,
-            "pmqc":             self.pmqc,
+            "precos":             self.precos,
+            "producao":           self.producao,
+            "vendas":             self.vendas,
+            "biocombustiveis":    self.biocombustiveis,
+            "participacoes":      self.participacoes,
+            "ep":                 self.ep,
+            "pmqc":               self.pmqc,
+            "processamento":      self.processamento,
+            "comercio_exterior":  self.comercio_exterior,
         }
         return {
             name: {
@@ -250,5 +296,5 @@ class ANPDataLake:
         n_com_dados = sum(1 for v in self.status().values() if v["tem_dados"])
         return (
             f"ANPDataLake(data_dir='{self._data_dir}', "
-            f"readers_com_dados={n_com_dados}/7)"
+            f"readers_com_dados={n_com_dados}/9)"
         )
