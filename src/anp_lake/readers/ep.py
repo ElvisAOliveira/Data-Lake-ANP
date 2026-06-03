@@ -1,10 +1,17 @@
 """Leitor para datasets de E&P — Exploração e Produção.
 
 Cobre:
+- DS23: Dados E&P / CDP — poços exploratórios, declarações de comercialidade
+- DS24: Fase de Exploração (blocos ativos)
+- DS25: Fase de Desenvolvimento de Produção (offshore/onshore)
+- DS26: Previsão de Atividades Exploratórias (CAPEX)
+- DS27: Blocos com Fase Exploratória Encerrada
 - DS28: Relação de Concessionários
 - DS29: Rodadas de Licitações
-- DS24: Fase de Exploração (blocos ativos)
+- DS30: Aditamentos de Conteúdo Local
+- DS31: Fiscalização de Conteúdo Local
 - DS33: Incidentes de Segurança Operacional
+- DS39: Resultado de Poço (taxa de sucesso exploratório)
 
 Exemplos
 --------
@@ -12,6 +19,10 @@ Exemplos
 >>> df = lake.ep.concessionarios(pais_origem="Brasil")
 >>> df = lake.ep.rodadas(rodada=17)
 >>> df = lake.ep.incidentes(operador="PETROBRAS", start="2020-01")
+>>> df = lake.ep.pocos_exploratorios(bacia="Campos")
+>>> df = lake.ep.fase_desenvolvimento(modalidade="offshore")
+>>> df = lake.ep.blocos_encerrados(bacia="Sergipe-Alagoas")
+>>> df = lake.ep.taxa_sucesso_por_bacia()
 """
 
 from __future__ import annotations
@@ -302,6 +313,165 @@ class EPReader(BaseReader):
         out = pd.concat(dfs, ignore_index=True)
         return self._filter_str_col(out, "operador", operador)
 
+    # ── DS23 — Dados E&P / CDP ────────────────────────────────────────────
+
+    def pocos_exploratorios(
+        self,
+        bacia: str | list[str] | None = None,
+        status: str | list[str] | None = None,
+    ) -> pd.DataFrame:
+        """Poços exploratórios ativos e concluídos — Sistema CDP (DS23).
+
+        Returns
+        -------
+        pd.DataFrame
+            Colunas: poco, bacia, operador, tipo, status, latitude, longitude,
+            profundidade_m, data_inicio, data_conclusao
+        """
+        path = self._data_dir / self._subdir / "23_dados_ep_contratos" / "pocos-exploratorios.csv"
+        self._check_file(path)
+        df = read_anp_csv(path)
+        df = self._clean_poco_cdp(df)
+        df = self._filter_str_col(df, "bacia", bacia)
+        df = self._filter_str_col(df, "status", status)
+        return df.reset_index(drop=True)
+
+    def declaracoes_comercialidade(
+        self,
+        bacia: str | list[str] | None = None,
+        operador: str | list[str] | None = None,
+    ) -> pd.DataFrame:
+        """Declarações de Comercialidade (descobertas) — Sistema CDP (DS23).
+
+        Returns
+        -------
+        pd.DataFrame
+            Colunas: bloco, bacia, operador, data_declaracao, acumulacao, fluido
+        """
+        path = self._data_dir / self._subdir / "23_dados_ep_contratos" / "declaracoes-comercialidade.csv"
+        self._check_file(path)
+        df = read_anp_csv(path)
+        rename = {
+            "Bloco": "bloco", "Bacia": "bacia", "Operador": "operador",
+            "Data da Declaração": "data_declaracao", "Data Declaração": "data_declaracao",
+            "Acumulação": "acumulacao", "Fluido": "fluido",
+        }
+        df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
+        if "data_declaracao" in df.columns:
+            df["data_declaracao"] = pd.to_datetime(df["data_declaracao"], errors="coerce")
+        for col in ("bacia", "operador", "fluido"):
+            if col in df.columns:
+                df[col] = df[col].astype("category")
+        df = self._filter_str_col(df, "bacia", bacia)
+        return self._filter_str_col(df, "operador", operador).reset_index(drop=True)
+
+    # ── DS25 — Fase de Desenvolvimento de Produção ────────────────────────
+
+    def fase_desenvolvimento(
+        self,
+        modalidade: str | None = None,
+        bacia: str | list[str] | None = None,
+        operador: str | list[str] | None = None,
+        start: str | None = None,
+        end: str | None = None,
+    ) -> pd.DataFrame:
+        """Histórico de blocos/campos em fase de desenvolvimento (DS25).
+
+        Parameters
+        ----------
+        modalidade:
+            ``"offshore"`` | ``"onshore"`` | None (ambos).
+
+        Returns
+        -------
+        pd.DataFrame
+            Colunas: contrato, bloco, bacia, operador, modalidade, data_inicio,
+            data_fim, situacao
+        """
+        base = self._data_dir / self._subdir / "25_fase_desenvolvimento_producao"
+        files: dict[str, Path] = {}
+        for fname in base.glob("*.csv") if base.exists() else []:
+            if "offshore" in fname.name.lower():
+                files["offshore"] = fname
+            elif "onshore" in fname.name.lower():
+                files["onshore"] = fname
+            else:
+                files.setdefault("outros", fname)
+
+        if not files:
+            raise FileNotFoundError(
+                f"Arquivos DS25 não encontrados em {base}.\n"
+                "Execute ANPDataLake.download() para baixar os dados."
+            )
+
+        mods = (
+            {modalidade.lower(): files[modalidade.lower()]}
+            if modalidade and modalidade.lower() in files
+            else files
+        )
+        dfs = []
+        for mod, path in mods.items():
+            df = read_anp_csv(path)
+            df = self._clean_fase_desenvolvimento(df)
+            df["modalidade"] = mod
+            dfs.append(df)
+
+        out = pd.concat(dfs, ignore_index=True)
+        out = self._filter_str_col(out, "bacia", bacia)
+        out = self._filter_str_col(out, "operador", operador)
+        if start or end:
+            if "data_inicio" in out.columns:
+                out = self._filter_periodo(out, "data_inicio", start, end)
+        return out.reset_index(drop=True)
+
+    # ── DS27 — Blocos com Fase Exploratória Encerrada ─────────────────────
+
+    def blocos_encerrados(
+        self,
+        bacia: str | list[str] | None = None,
+        rodada: int | list[int] | None = None,
+    ) -> pd.DataFrame:
+        """Blocos que tiveram a fase exploratória encerrada (DS27).
+
+        Útil para análise retrospectiva de rodadas e benchmarking de IRR.
+
+        Returns
+        -------
+        pd.DataFrame
+            Colunas: bloco, bacia, rodada, empresa, area_km2, data_encerramento, motivo
+        """
+        path = self._data_dir / self._subdir / "27_blocos_fase_exploratoria_encerrada"
+        files = list(path.glob("*.csv")) if path.exists() else []
+        if not files:
+            raise FileNotFoundError(
+                f"Arquivo DS27 não encontrado em {path}.\n"
+                "Execute ANPDataLake.download() para baixar os dados."
+            )
+        df = pd.concat([read_anp_csv(f) for f in files], ignore_index=True)
+        rename = {
+            "Bloco": "bloco", "Bacia": "bacia", "Rodada": "rodada",
+            "Empresa": "empresa", "Área (km²)": "area_km2",
+            "Data de Encerramento": "data_encerramento",
+            "Data Encerramento": "data_encerramento",
+            "Motivo": "motivo",
+        }
+        df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
+        if "rodada" in df.columns:
+            df["rodada"] = pd.to_numeric(df["rodada"], errors="coerce")
+        if "area_km2" in df.columns:
+            df["area_km2"] = pd.to_numeric(df["area_km2"], errors="coerce")
+        if "data_encerramento" in df.columns:
+            df["data_encerramento"] = pd.to_datetime(df["data_encerramento"], errors="coerce")
+        for col in ("bacia", "empresa", "motivo"):
+            if col in df.columns:
+                df[col] = df[col].astype("category")
+
+        df = self._filter_str_col(df, "bacia", bacia)
+        if rodada is not None:
+            rodadas = [rodada] if isinstance(rodada, int) else rodada
+            df = df[df["rodada"].isin(rodadas)]
+        return df.reset_index(drop=True)
+
     # ── Internos ───────────────────────────────────────────────────────────
 
     @staticmethod
@@ -403,6 +573,47 @@ class EPReader(BaseReader):
         if "cl_obrigatorio_pct" in df.columns and "cl_realizado_pct" in df.columns:
             df["gap_cl"] = df["cl_obrigatorio_pct"] - df["cl_realizado_pct"].fillna(0)
         df["tipo"] = tipo
+        return df
+
+    def _clean_poco_cdp(self, df: pd.DataFrame) -> pd.DataFrame:
+        rename = {
+            "Poço": "poco", "Nome Poço": "poco",
+            "Bacia": "bacia", "Bacia Sedimentar": "bacia",
+            "Operador": "operador",
+            "Tipo": "tipo", "Tipo de Poço": "tipo",
+            "Situação": "status", "Status": "status",
+            "Latitude": "latitude", "Longitude": "longitude",
+            "Profundidade Total (m)": "profundidade_m",
+            "Data de Início": "data_inicio", "Data Início": "data_inicio",
+            "Data de Conclusão": "data_conclusao",
+        }
+        df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
+        for col in ("latitude", "longitude", "profundidade_m"):
+            if col in df.columns:
+                df[col] = pd.to_numeric(df[col], errors="coerce")
+        for col in ("data_inicio", "data_conclusao"):
+            if col in df.columns:
+                df[col] = pd.to_datetime(df[col], errors="coerce")
+        for col in ("bacia", "operador", "tipo", "status"):
+            if col in df.columns:
+                df[col] = df[col].astype("category")
+        return df
+
+    def _clean_fase_desenvolvimento(self, df: pd.DataFrame) -> pd.DataFrame:
+        rename = {
+            "Número do Contrato": "contrato", "Contrato": "contrato",
+            "Bloco": "bloco", "Bacia": "bacia", "Operador": "operador",
+            "Data de Início": "data_inicio", "Data Início": "data_inicio",
+            "Data de Fim": "data_fim",
+            "Situação": "situacao", "Status": "situacao",
+        }
+        df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
+        for col in ("data_inicio", "data_fim"):
+            if col in df.columns:
+                df[col] = pd.to_datetime(df[col], errors="coerce")
+        for col in ("bacia", "operador", "situacao"):
+            if col in df.columns:
+                df[col] = df[col].astype("category")
         return df
 
     @staticmethod

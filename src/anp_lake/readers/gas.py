@@ -176,15 +176,50 @@ class GasReader(BaseReader):
 
     # ── list_files override ───────────────────────────────────────────────
 
+    # ── DS34 — Autorizações de Gás Natural ───────────────────────────────
+
+    def autorizacoes(
+        self,
+        uf: str | list[str] | None = None,
+        empresa: str | list[str] | None = None,
+        situacao: str | list[str] | None = None,
+    ) -> pd.DataFrame:
+        """Autorizações de construção e operação de instalações de gás natural (DS34).
+
+        Cobre dutos, UTPs, compressores e instalações de processamento
+        autorizadas pela ANP.
+
+        Returns
+        -------
+        pd.DataFrame
+            Colunas: empresa, cnpj, uf, municipio, tipo_instalacao,
+            numero_autorizacao, data_autorizacao, situacao
+        """
+        base = self._data_dir / "04_gas_natural" / "34_autorizacoes_gas_natural"
+        files = list(base.glob("*.csv")) + list(base.glob("*.xlsx")) if base.exists() else []
+        if not files:
+            raise FileNotFoundError(
+                f"Arquivos DS34 não encontrados em {base}.\n"
+                "Execute lake.download('autorizacoes-de-gas-natural')"
+            )
+        df = pd.concat([read_anp_csv(f) for f in files], ignore_index=True)
+        df = self._clean_autorizacoes(df)
+        df = self._filter_str_col(df, "uf", uf)
+        df = self._filter_str_col(df, "empresa", empresa)
+        return self._filter_str_col(df, "situacao", situacao).reset_index(drop=True)
+
+    # ── list_files override ───────────────────────────────────────────────
+
     def list_files(self, extensions: tuple[str, ...] = (".csv", ".zip")) -> list[Path]:
         paths: list[Path] = []
-        for sub in ("20_movimentacao_gas_gasodutos", "22_comercializacao_gas_natural"):
-            d = self._data_dir / self._subdir / sub
+        for subdir, sub in [
+            (self._subdir, "20_movimentacao_gas_gasodutos"),
+            (self._subdir, "22_comercializacao_gas_natural"),
+            ("04_gas_natural", "34_autorizacoes_gas_natural"),
+        ]:
+            d = self._data_dir / subdir / sub
             if d.exists():
-                paths.extend(
-                    p for p in d.iterdir()
-                    if p.suffix in extensions
-                )
+                paths.extend(p for p in d.iterdir() if p.suffix in extensions)
         return paths
 
     # ── Cleaning ──────────────────────────────────────────────────────────
@@ -202,6 +237,27 @@ class GasReader(BaseReader):
             df["data"] = pd.to_datetime(df["data"], errors="coerce")
         if "volume_m3" in df.columns:
             df["volume_m3"] = pd.to_numeric(df["volume_m3"], errors="coerce")
+        return df
+
+    def _clean_autorizacoes(self, df: pd.DataFrame) -> pd.DataFrame:
+        rename = {
+            "Empresa": "empresa", "Razão Social": "empresa",
+            "CNPJ": "cnpj",
+            "UF": "uf", "Estado": "uf",
+            "Município": "municipio",
+            "Tipo de Instalação": "tipo_instalacao", "Tipo": "tipo_instalacao",
+            "Número da Autorização": "numero_autorizacao", "Autorização": "numero_autorizacao",
+            "Data da Autorização": "data_autorizacao", "Data Autorização": "data_autorizacao",
+            "Situação": "situacao", "Status": "situacao",
+        }
+        df = df.rename(columns={k: v for k, v in rename.items() if k in df.columns})
+        if "data_autorizacao" in df.columns:
+            df["data_autorizacao"] = pd.to_datetime(df["data_autorizacao"], errors="coerce")
+        if "uf" in df.columns:
+            df["uf"] = df["uf"].str.strip().str.upper()
+        for col in ("uf", "tipo_instalacao", "situacao"):
+            if col in df.columns:
+                df[col] = df[col].astype("category")
         return df
 
     def _clean_comercializacao(self, df: pd.DataFrame) -> pd.DataFrame:

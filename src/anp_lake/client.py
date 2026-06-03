@@ -49,10 +49,15 @@ from pathlib import Path
 from .download import ANPDownloader
 from .readers import (
     BiocombustiveisReader,
+    CadastrosReader,
+    DadosTecnicosReader,
     EPReader,
+    FiscalizacaoReader,
     GasReader,
     LogisticaReader,
+    LubrificantesReader,
     ParticipacoesReader,
+    PesquisaReader,
     PMQCReader,
     PrecosReader,
     ProducaoReader,
@@ -96,7 +101,8 @@ class ANPDataLake:
         DS32 — Royalties e participação especial por campo/UF/município.
 
     ep : EPReader
-        DS24/DS28/DS29/DS33 — Contratos, blocos, licitações e incidentes E&P.
+        DS23–DS31/DS33/DS39 — Contratos, blocos, poços, licitações, conteúdo
+        local, incidentes e resultado de poço.
 
     pmqc : PMQCReader
         DS09 — Resultados de conformidade de combustíveis em postos varejistas.
@@ -113,6 +119,25 @@ class ANPDataLake:
     logistica : LogisticaReader
         DS06/DS07/DS18/DS19 — Tancagem, terminais, movimentação de derivados
         e terminais aquaviários.
+
+    fiscalizacao : FiscalizacaoReader
+        DS02/DS08 — Ações de fiscalização e multas aplicadas pela ANP.
+
+    cadastros : CadastrosReader
+        DS03/DS04/DS05/DS12 — Cadastro de revendedores varejistas, revendas
+        GLP, pontos autorizados e distribuidores de combustíveis.
+
+    lubrificantes : LubrificantesReader
+        DS10/DS11 — Monitoramento (PML) e registro de óleos, graxas e
+        lubrificantes.
+
+    dados_tecnicos : DadosTecnicosReader
+        DS35/DS36/DS37/DS38 — Acervo BDEP, dados georreferenciados (shapefiles),
+        amostras de rochas/fluidos e aquisição sísmica.
+
+    pesquisa : PesquisaReader
+        DS40/DS41/DS42 — Obrigações P&D, prestadores de serviços e Anuário
+        Estatístico ANP (8 edições, 2018–2025).
 
     updates : UpdateManager
         Gerenciamento de atualizações: detecção de dados novos, download
@@ -134,6 +159,11 @@ class ANPDataLake:
         self._comercio_exterior: ComercioExteriorReader | None = None
         self._gas: GasReader | None = None
         self._logistica: LogisticaReader | None = None
+        self._fiscalizacao: FiscalizacaoReader | None = None
+        self._cadastros: CadastrosReader | None = None
+        self._lubrificantes: LubrificantesReader | None = None
+        self._dados_tecnicos: DadosTecnicosReader | None = None
+        self._pesquisa: PesquisaReader | None = None
         self._updates: UpdateManager | None = None
         self._downloader: ANPDownloader | None = None
 
@@ -204,6 +234,36 @@ class ANPDataLake:
         if self._logistica is None:
             self._logistica = LogisticaReader(self._data_dir)
         return self._logistica
+
+    @property
+    def fiscalizacao(self) -> FiscalizacaoReader:
+        if self._fiscalizacao is None:
+            self._fiscalizacao = FiscalizacaoReader(self._data_dir)
+        return self._fiscalizacao
+
+    @property
+    def cadastros(self) -> CadastrosReader:
+        if self._cadastros is None:
+            self._cadastros = CadastrosReader(self._data_dir)
+        return self._cadastros
+
+    @property
+    def lubrificantes(self) -> LubrificantesReader:
+        if self._lubrificantes is None:
+            self._lubrificantes = LubrificantesReader(self._data_dir)
+        return self._lubrificantes
+
+    @property
+    def dados_tecnicos(self) -> DadosTecnicosReader:
+        if self._dados_tecnicos is None:
+            self._dados_tecnicos = DadosTecnicosReader(self._data_dir)
+        return self._dados_tecnicos
+
+    @property
+    def pesquisa(self) -> PesquisaReader:
+        if self._pesquisa is None:
+            self._pesquisa = PesquisaReader(self._data_dir)
+        return self._pesquisa
 
     @property
     def updates(self) -> UpdateManager:
@@ -314,6 +374,11 @@ class ANPDataLake:
             "comercio_exterior":  self.comercio_exterior,
             "gas":                self.gas,
             "logistica":          self.logistica,
+            "fiscalizacao":       self.fiscalizacao,
+            "cadastros":          self.cadastros,
+            "lubrificantes":      self.lubrificantes,
+            "dados_tecnicos":     self.dados_tecnicos,
+            "pesquisa":           self.pesquisa,
         }
         return {
             name: {
@@ -328,5 +393,5 @@ class ANPDataLake:
         n_com_dados = sum(1 for v in self.status().values() if v["tem_dados"])
         return (
             f"ANPDataLake(data_dir='{self._data_dir}', "
-            f"readers_com_dados={n_com_dados}/11)"
+            f"readers_com_dados={n_com_dados}/16)"
         )

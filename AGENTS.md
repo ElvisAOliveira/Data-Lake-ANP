@@ -389,6 +389,134 @@ rank = lake.logistica.ranking_terminais_aquaviarios(produto="PETRÓLEO", top_n=1
 
 ---
 
+### `lake.fiscalizacao` — DS02/DS08 · Fiscalização e Multas
+
+```python
+# ações de fiscalização em postos varejistas (DS02, 1998–atual)
+df = lake.fiscalizacao.autuacoes(uf="SP", start="2020-01")
+# colunas: uf, municipio, cnpj, empresa, bandeira, data, tipo_infracao, resultado
+
+# multas aplicadas pela ANP (DS08, 2016–atual, per-year CSVs)
+df = lake.fiscalizacao.multas(uf="RJ", start="2022-01")
+# colunas: cnpj, empresa, uf, municipio, processo, data_decisao, valor_rs, tipo_infracao
+
+# perfil de risco de uma distribuidora (autuações + multas combinados)
+df = lake.fiscalizacao.perfil_risco(cnpj="00000000000100")
+# colunas: cnpj, empresa, n_autuacoes, n_multas, valor_total_multas_rs, ufs_autuadas
+```
+
+**Uso IB**: due diligence regulatório de distribuidoras e redes de postos; perfil de reincidência.
+
+---
+
+### `lake.cadastros` — DS03/DS04/DS05/DS12 · Cadastros de Agentes
+
+```python
+# revendedores varejistas de combustíveis automotivos (DS03)
+df = lake.cadastros.revendedores(uf="SP", bandeira="IPIRANGA", apenas_ativas=True)
+# colunas: cnpj, empresa, nome_fantasia, bandeira, uf, municipio, cep, situacao
+
+# revendas de GLP (gás de cozinha) autorizadas (DS04)
+df = lake.cadastros.revendas_glp(uf="MG")
+
+# distribuidores de combustíveis líquidos autorizados (DS12)
+df = lake.cadastros.distribuidores(produto="GASOLINA")
+# colunas: cnpj, empresa, uf, municipio, tipo_produto, situacao
+
+# contratos de cessão de espaço ou carregamento (DS12)
+df = lake.cadastros.contratos_cessao()
+
+# resumo de estrutura de mercado por UF (DS03 + DS04 + DS12)
+df = lake.cadastros.resumo_mercado(uf="SP")
+# colunas: uf, n_revendedores_ativos, n_revendas_glp_ativas, n_distribuidores
+```
+
+**Uso IB**: market sizing para M&A de redes varejistas; análise de concentração de bandeiras.
+
+---
+
+### `lake.lubrificantes` — DS10/DS11 · Lubrificantes
+
+```python
+# PML — resultados de monitoramento de lubrificantes no mercado (DS10)
+df = lake.lubrificantes.pml(produto="ÓLEO DE MOTOR", uf="SP")
+# colunas: produto, classificacao_sae, tipo, marca, fabricante, uf, data_coleta, conformidade
+
+# taxa de conformidade por produto/UF (pior primeiro)
+tab = lake.lubrificantes.taxa_conformidade_pml(produto="ÓLEO DE MOTOR")
+# colunas: produto, uf, n_amostras, n_conformes, taxa_conformidade_pct
+
+# registro de óleos, graxas e lubrificantes autorizados (DS11, atualização semanal)
+df = lake.lubrificantes.registro(apenas_ativos=True)
+# colunas: registro_anp, produto, fabricante, cnpj, classificacao, viscosidade_sae, situacao
+
+# top marcas com maior número de não conformidades
+top = lake.lubrificantes.top_nao_conformes(top_n=10)
+```
+
+---
+
+### `lake.dados_tecnicos` — DS35/DS36/DS37/DS38 · Dados Técnicos E&P
+
+```python
+# poços públicos históricos — acervo BDEP (DS35)
+df = lake.dados_tecnicos.pocos_publicos(bacia="Campos", operador="PETROBRAS")
+# colunas: poco, bacia, operador, tipo, latitude, longitude, profundidade_m, data_conclusao
+
+# levantamentos sísmicos públicos (DS35)
+df = lake.dados_tecnicos.sismica_publica(bacia="Santos")
+# colunas: levantamento, bacia, empresa, tipo, km_2d, km2_3d, ano_inicio, ano_fim
+
+# dados georreferenciados como GeoDataFrame — requer: pip install geopandas (DS36)
+gdf = lake.dados_tecnicos.blocos_gdf(tipo="em_contrato")    # blocos ativos
+gdf = lake.dados_tecnicos.blocos_gdf(tipo="campos_producao") # campos produtores
+gdf = lake.dados_tecnicos.blocos_gdf(tipo="pocos")           # localização de poços
+
+# amostras de rochas e fluidos por tipo (DS37, arquivos anuais 2015–)
+df = lake.dados_tecnicos.amostras(tipo="fluidos", start="2020-01")
+# tipo: "calha"|"celulas"|"plugues"|"laterais"|"fluidos"|"laminas"|"secoes"
+
+# campanhas de aquisição sísmica (DS38)
+df = lake.dados_tecnicos.aquisicao_sismica(start="2020-01")
+# colunas: data, empresa, bacia, tipo_dado, km_2d, km2_3d
+```
+
+**Uso IB**: sizing de portfólio de poços por bacia; mapeamento geoespacial de blocos para rodadas.
+
+---
+
+### `lake.pesquisa` — DS40/DS41/DS42 · P&D e Anuário Estatístico
+
+```python
+# obrigações de investimento em P,D&I por empresa (DS40)
+df = lake.pesquisa.obrigacoes_pdi(empresa="PETROBRAS")
+# colunas: empresa, cnpj, ano, receita_bruta_rs, obrigacao_pct, valor_obrigatorio_rs,
+#          valor_investido_rs, superavit_deficit_rs
+
+# cobertura de obrigações P&D por empresa (gap analysis)
+tab = lake.pesquisa.investimento_pdi_por_empresa()
+# colunas: empresa, total_obrigatorio_rs, total_investido_rs, cobertura_pct, n_anos
+
+# unidades de pesquisa credenciadas pela ANP (DS40)
+df = lake.pesquisa.unidades_pesquisa(uf="RJ", tipo="Universidade")
+
+# prestadores de serviços administrativos (DS41)
+df = lake.pesquisa.prestadores_servicos()
+# colunas: cnpj, empresa, objeto, valor_rs, vigencia_inicio, vigencia_fim, situacao
+
+# Anuário Estatístico — listar edições disponíveis (DS42)
+df = lake.pesquisa.anuario_listagem()
+# colunas: edicao, arquivo, periodo_coberto, tamanho_mb
+
+# extrair tabela específica de uma edição do Anuário (DS42)
+df = lake.pesquisa.anuario_tabela(edicao=2025, tabela="reservas")
+df = lake.pesquisa.anuario_tabela(edicao=2025)  # lista tabelas disponíveis
+```
+
+**Cobertura DS42**: 8 edições (2018–2025), cada uma com janela de 10 anos de dados históricos.
+
+---
+
 ## Gestão de Atualizações
 
 Os dados da ANP são atualizados periodicamente. Use o módulo `updates` para sincronizar.
@@ -445,76 +573,73 @@ O estado de sincronização é salvo em `data/.anp_state.json` — não modifiqu
 
 | ID SDK | Dataset ANP | Descrição | Período |
 |---|---|---|---|
-| DS01 | `precos` | Série Histórica de Preços de Combustíveis e GLP | 2004–atual |
-| DS02 | — | Ações de Fiscalização do Abastecimento | 1998–atual |
-| DS03 | — | Cadastro de Revendedores Varejistas | ativo |
-| DS04 | — | Cadastro de Revendas de GLP | ativo |
-| DS05 | — | Pontos de Abastecimento Autorizados (sistema SPA) | ativo |
-| DS06 | — | Tancagem do Abastecimento Nacional | jun/2022–atual |
-| DS07 | — | Capacidade de Armazenagem de Terminais | ativo |
-| DS08 | — | Multas Aplicadas (autuações) | 2016–atual |
-| DS09 | `pmqc` | PMQC — Qualidade dos Combustíveis | 2016–atual |
-| DS10 | — | PML — Monitoramento de Lubrificantes | ativo |
-| DS11 | — | Registro de Óleos e Graxas Lubrificantes | ativo |
-| DS12 | — | Distribuidores de Combustíveis Líquidos | ativo |
+| DS01 | `lake.precos` | Série Histórica de Preços de Combustíveis e GLP | 2004–atual |
+| DS02 | `lake.fiscalizacao.autuacoes()` | Ações de Fiscalização do Abastecimento | 1998–atual |
+| DS03 | `lake.cadastros.revendedores()` | Cadastro de Revendedores Varejistas | ativo |
+| DS04 | `lake.cadastros.revendas_glp()` | Cadastro de Revendas de GLP | ativo |
+| DS05 | `lake.cadastros.pontos_abastecimento()` | Pontos de Abastecimento Autorizados (SPA) | ativo |
+| DS06 | `lake.logistica.tancagem()` | Tancagem do Abastecimento Nacional | jun/2022–atual |
+| DS07 | `lake.logistica.terminais()` | Capacidade de Armazenagem de Terminais | ativo |
+| DS08 | `lake.fiscalizacao.multas()` | Multas Aplicadas (autuações) | 2016–atual |
+| DS09 | `lake.pmqc` | PMQC — Qualidade dos Combustíveis | 2016–atual |
+| DS10 | `lake.lubrificantes.pml()` | PML — Monitoramento de Lubrificantes | ativo |
+| DS11 | `lake.lubrificantes.registro()` | Registro de Óleos e Graxas Lubrificantes | ativo |
+| DS12 | `lake.cadastros.distribuidores()` | Distribuidores de Combustíveis Líquidos | ativo |
 
 ### Grupo 2 — Produção e Logística (10 datasets)
 
-| ID SDK | Dataset ANP | Descrição | Período |
+| Dataset ANP | SDK | Descrição | Período |
 |---|---|---|---|
-| DS13 | `producao` | Produção de Petróleo e Gás por Estado | 1997–atual |
-| DS14 | `producao.por_poco()` | Produção de Petróleo e Gás por Poço | 2005–atual |
-| DS15 | `processamento` | Processamento de Petróleo e Derivados | 1990–atual |
-| DS16 | `biocombustiveis` | Produção de Biocombustíveis | 2005–atual |
-| DS17 | `vendas` | Vendas de Derivados e Biocombustíveis | 1947–atual |
-| DS18 | — | Movimentação de Derivados e Biocombustíveis | ativo |
-| DS19 | — | Movimentação dos Terminais Aquaviários | set/2022–atual |
-| DS20 | — | Movimentação de Gás em Gasodutos | 2021–2025 |
-| DS21 | `comercio_exterior` | Importações e Exportações | 2000–atual |
-| DS22 | — | Comercialização de Gás Natural | ativo |
+| DS13 | `lake.producao` | Produção de Petróleo e Gás por Estado | 1997–atual |
+| DS14 | `lake.producao.por_poco()` | Produção de Petróleo e Gás por Poço | 2005–atual |
+| DS15 | `lake.processamento` | Processamento de Petróleo e Derivados | 1990–atual |
+| DS16 | `lake.biocombustiveis` | Produção de Biocombustíveis | 2005–atual |
+| DS17 | `lake.vendas` | Vendas de Derivados e Biocombustíveis | 1947–atual |
+| DS18 | `lake.logistica.movimentacao()` | Movimentação de Derivados e Biocombustíveis | ativo |
+| DS19 | `lake.logistica.aquaviario()` | Movimentação dos Terminais Aquaviários | set/2022–atual |
+| DS20 | `lake.gas.movimentacao()` | Movimentação de Gás em Gasodutos | 2002–atual |
+| DS21 | `lake.comercio_exterior` | Importações e Exportações | 2000–atual |
+| DS22 | `lake.gas.comercializacao()` | Comercialização de Gás Natural | 2000–atual |
 
 ### Grupo 3 — Exploração e Produção (11 datasets)
 
-| ID SDK | Dataset ANP | Descrição | Período |
+| Dataset ANP | SDK | Descrição | Período |
 |---|---|---|---|
-| DS23 | — | Dados de E&P — Gestão de Contratos | ativo |
-| DS24 | `ep.blocos_ativos()` | Fase de Exploração (blocos ativos) | fev/2023–atual |
-| DS25 | — | Fase de Desenvolvimento e Produção | 1941–atual |
-| DS26 | `ep.previsao_investimentos()` | Previsão de Atividades Exploratórias | ativo |
-| DS27 | — | Blocos com Fase Exploratória Encerrada | ativo |
-| DS28 | `ep.concessionarios()` | Relação de Concessionários | ativo |
-| DS29 | `ep.rodadas()` | Rodadas de Licitações | 2001–atual |
-| DS30 | — | Aditamento de Conteúdo Local | 2018 (estático) |
-| DS31 | — | Fiscalização de Conteúdo Local | até 2022 |
-| DS32 | `participacoes` | Participações Governamentais (Royalties) | 2009–atual |
-| DS33 | `ep.incidentes()` | Incidentes de Segurança Operacional | ativo |
+| DS23 | `lake.ep.pocos_exploratorios()` | Dados de E&P — Gestão de Contratos / CDP | ativo |
+| DS24 | `lake.ep.blocos_ativos()` | Fase de Exploração (blocos ativos) | fev/2023–atual |
+| DS25 | `lake.ep.fase_desenvolvimento()` | Fase de Desenvolvimento e Produção | 1941–atual |
+| DS26 | `lake.ep.previsao_investimentos()` | Previsão de Atividades Exploratórias | ativo |
+| DS27 | `lake.ep.blocos_encerrados()` | Blocos com Fase Exploratória Encerrada | ativo |
+| DS28 | `lake.ep.concessionarios()` | Relação de Concessionários | ativo |
+| DS29 | `lake.ep.rodadas()` | Rodadas de Licitações | 2001–atual |
+| DS30 | `lake.ep.conteudo_local(tipo="aditamento")` | Aditamento de Conteúdo Local | 2018 (estático) |
+| DS31 | `lake.ep.conteudo_local(tipo="fiscalizacao")` | Fiscalização de Conteúdo Local | até 2022 |
+| DS32 | `lake.participacoes` | Participações Governamentais (Royalties) | 2009–atual |
+| DS33 | `lake.ep.incidentes()` | Incidentes de Segurança Operacional | ativo |
 
 ### Grupo 4 — Gás Natural (1 dataset)
 
-| ID SDK | Dataset ANP | Descrição | Período |
+| Dataset ANP | SDK | Descrição | Período |
 |---|---|---|---|
-| DS34 | — | Autorizações de Gás Natural | ativo |
+| DS34 | `lake.gas.autorizacoes()` | Autorizações de Gás Natural | ativo |
 
 ### Grupo 5 — Dados Técnicos e Exploratórios (5 datasets)
 
-| ID SDK | Dataset ANP | Descrição | Período |
+| Dataset ANP | SDK | Descrição | Período |
 |---|---|---|---|
-| DS35 | — | Acervo de Dados Técnicos — BDEP | ativo |
-| DS36 | — | Dados Georreferenciados das Bacias (Shapefile) | ativo |
-| DS37 | — | Amostras de Rochas e Fluidos | 2015–atual |
-| DS38 | — | Aquisição, Processamento e Estudo de Dados | 2004–atual |
-| DS39 | — | Resultado de Poço | ativo |
+| DS35 | `lake.dados_tecnicos.pocos_publicos()` | Acervo de Dados Técnicos — BDEP | ativo |
+| DS36 | `lake.dados_tecnicos.blocos_gdf()` | Dados Georreferenciados das Bacias (Shapefile) | ativo |
+| DS37 | `lake.dados_tecnicos.amostras()` | Amostras de Rochas e Fluidos | 2015–atual |
+| DS38 | `lake.dados_tecnicos.aquisicao_sismica()` | Aquisição, Processamento e Estudo de Dados | 2004–atual |
+| DS39 | `lake.ep.resultado_poco()` | Resultado de Poço | ativo |
 
 ### Grupo 6 — Pesquisa, Desenvolvimento e Administração (3 datasets)
 
-| ID SDK | Dataset ANP | Descrição | Período |
+| Dataset ANP | SDK | Descrição | Período |
 |---|---|---|---|
-| DS40 | — | Pesquisa, Desenvolvimento e Inovação (PD&I) | ativo |
-| DS41 | — | Prestadores de Serviços de Apoio Administrativo | ativo |
-| DS42 | — | Anuário Estatístico (2018–2025) | 2008–2024 |
-
-> Datasets sem "ID SDK" têm diretório pronto em `data/` e podem ser lidos diretamente
-> via `read_anp_csv()` de `anp_lake.utils.io`. Readers dedicados estão planejados para versões futuras.
+| DS40 | `lake.pesquisa.obrigacoes_pdi()` | Pesquisa, Desenvolvimento e Inovação (PD&I) | ativo |
+| DS41 | `lake.pesquisa.prestadores_servicos()` | Prestadores de Serviços de Apoio Administrativo | ativo |
+| DS42 | `lake.pesquisa.anuario_tabela()` | Anuário Estatístico ANP (2018–2025) | 2008–2024 |
 
 ---
 
