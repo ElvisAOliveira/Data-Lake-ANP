@@ -38,6 +38,13 @@ import numpy as np
 import pandas as pd
 
 from anp_lake import ANPDataLake
+from anp_lake.utils.io import read_anp_csv
+
+# Subdiretórios-fonte (relativos a ./data) — o script DESCOBRE o CSV dentro deles,
+# então funciona independentemente do nome com que o arquivo foi salvo/baixado.
+SUBDIR_DS17 = "02_producao_logistica/17_vendas_derivados_biocombustiveis"
+SUBDIR_DS03 = "01_precos_abastecimento/03_cadastro_revendedores_varejistas"
+SUBDIR_DS18 = "02_producao_logistica/18_movimentacao_derivados_biocombustiveis"
 
 # ── Parâmetros (ajuste à tese) ───────────────────────────────────────────────
 JANELA_CAGR      = 5          # anos para a taxa de crescimento da demanda
@@ -55,14 +62,57 @@ OUT_DIR = Path(__file__).resolve().parents[1] / "analytics" / "outputs"
 
 
 # ── Utilitários ──────────────────────────────────────────────────────────────
+def _ascii(s: str) -> str:
+    return unicodedata.normalize("NFKD", str(s)).encode("ascii", "ignore").decode()
+
+
 def _norm(s: pd.Series) -> pd.Series:
     """Normaliza texto p/ join robusto: maiúsculas, sem acento, sem espaços."""
-    return (
-        s.astype(str)
-        .str.upper()
-        .str.strip()
-        .map(lambda x: unicodedata.normalize("NFKD", x).encode("ascii", "ignore").decode())
+    return s.astype(str).str.upper().str.strip().map(_ascii)
+
+
+def _col(df: pd.DataFrame, *keywords: str) -> str | None:
+    """Acha a 1ª coluna cujo nome (sem acento, minúsculo) contém algum keyword."""
+    cols = {c: _ascii(c).lower() for c in df.columns}
+    for kw in keywords:
+        for c, norm in cols.items():
+            if kw in norm:
+                return c
+    return None
+
+
+def _to_num(s: pd.Series) -> pd.Series:
+    """Converte para número tolerando formato BR (1.234,56) e já-numérico."""
+    n = pd.to_numeric(s, errors="coerce")
+    if n.notna().any():
+        return n
+    return pd.to_numeric(
+        s.astype(str).str.replace(".", "", regex=False).str.replace(",", ".", regex=False),
+        errors="coerce",
     )
+
+
+def _achar_csv(data_dir: Path, subdir: str, prefere: list[str]) -> Path | None:
+    """Descobre o arquivo de dados dentro de um subdiretório, por conteúdo do nome.
+
+    Robustez deliberada: o download da ANP salva com nomes legíveis (às vezes sem
+    extensão), então globamos TODO arquivo, ignoramos catálogo/metadados e
+    escolhemos por palavra-chave; em último caso, o maior arquivo."""
+    base = data_dir / subdir
+    if not base.exists():
+        return None
+    cand = [
+        p for p in base.rglob("*")
+        if p.is_file() and not p.name.startswith(".")
+        and not any(t in p.name.lower() for t in ("catalog", "metadado", "readme", ".json", ".yaml"))
+    ]
+    if not cand:
+        return None
+    for kw in prefere:
+        hit = [p for p in cand if kw in _ascii(p.name).lower()]
+        if hit:
+            return max(hit, key=lambda p: p.stat().st_size)
+    return max(cand, key=lambda p: p.stat().st_size)
 
 
 def _bandeira_match(serie: pd.Series, alvo: set[str]) -> pd.Series:
@@ -73,25 +123,36 @@ def _bandeira_match(serie: pd.Series, alvo: set[str]) -> pd.Series:
     return norm.str.contains(rf"\b(?:{padrao})\b", regex=True, na=False)
 
 
-def _carregar_ou_avisar(fn, nome: str):
-    """Executa um loader do SDK; em falta de dados, instrui o download e sai."""
-    try:
-        return fn()
-    except FileNotFoundError as e:
-        print(f"\n[!] Dados de {nome} ausentes.\n{e}\n")
-        print("    Baixe e commite antes de rodar (ver docstring do arquivo).")
-        sys.exit(1)
-
-
 # ─────────────────────────────────────────────────────────────────────────────
 # A) CAMADA DE DEMANDA — DS17 vendas municipais de diesel
 # ─────────────────────────────────────────────────────────────────────────────
 def camada_demanda(lake: ANPDataLake) -> pd.DataFrame:
     print("\n[A] Demanda municipal de diesel (DS17)…")
-    df = _carregar_ou_avisar(lambda: lake.vendas.por_municipio(), "vendas municipais (DS17)")
+    path = _achar_csv(lake._data_dir, SUBDIR_DS17, prefere=["munic"])
+    if path is None:
+        print("\n[!] CSV de vendas municipais (DS17) não encontrado.")
+        print("    Baixe e commite antes de rodar (ver docstring do arquivo).")
+        sys.exit(1)
+    print(f"    fonte: {path.name}")
+    raw = read_anp_csv(path)
 
+    cano, cuf, cmun, cprod, cvol = (
+        _col(raw, "ano"), _col(raw, "uf", "estado"), _col(raw, "munic"),
+        _col(raw, "produto"), _col(raw, "venda", "m3", "m³", "volume", "quantidade"),
+    )
+    faltam = [n for n, c in {"ano": cano, "uf": cuf, "municipio": cmun,
+                             "produto": cprod, "volume": cvol}.items() if c is None]
+    if faltam:
+        sys.exit(f"[!] Colunas não detectadas em {path.name}: {faltam}\n"
+                 f"    Colunas presentes: {list(raw.columns)}")
+
+    df = pd.DataFrame({
+        "ano": pd.to_numeric(raw[cano], errors="coerce").astype("Int64"),
+        "uf": raw[cuf], "municipio": raw[cmun], "produto": raw[cprod].astype(str),
+        "vendas_m3": _to_num(raw[cvol]),
+    })
     # Diesel = motor de demanda agro/logística (S10 + S500 agregados)
-    df = df[df["produto"].astype(str).str.contains("DIESEL", case=False, na=False)].copy()
+    df = df[df["produto"].str.contains("DIESEL", case=False, na=False)].copy()
     if df.empty:
         sys.exit("[!] Nenhuma linha de diesel no arquivo municipal — verifique a fonte.")
 
@@ -122,13 +183,27 @@ def camada_demanda(lake: ANPDataLake) -> pd.DataFrame:
 # ─────────────────────────────────────────────────────────────────────────────
 def camada_presenca(lake: ANPDataLake) -> pd.DataFrame:
     print("\n[B] Footprint de postos por bandeira (DS03)…")
-    df = _carregar_ou_avisar(
-        lambda: lake.cadastros.revendedores(apenas_ativas=True),
-        "cadastro de revendedores (DS03)",
-    )
+    path = _achar_csv(lake._data_dir, SUBDIR_DS03, prefere=["revend", "cadastro"])
+    if path is None:
+        print("\n[!] CSV do cadastro de revendedores (DS03) não encontrado.")
+        print("    Baixe e commite antes de rodar (ver docstring do arquivo).")
+        sys.exit(1)
+    print(f"    fonte: {path.name}")
+    raw = read_anp_csv(path)
+
+    cband, cuf, cmun = _col(raw, "bandeira"), _col(raw, "uf", "estado"), _col(raw, "munic")
+    csit = _col(raw, "situac")
+    if not (cband and cuf and cmun):
+        sys.exit(f"[!] Colunas não detectadas em {path.name} (bandeira/uf/municipio).\n"
+                 f"    Colunas presentes: {list(raw.columns)}")
+
+    df = pd.DataFrame({"bandeira": raw[cband].astype(str), "uf": raw[cuf], "municipio": raw[cmun]})
+    if csit is not None:  # mantém apenas postos ativos, se a coluna existir
+        ativo = raw[csit].astype(str).str.upper().str.contains("ATIV", na=False)
+        df = df[ativo.values]
 
     # Diagnóstico: mostra as bandeiras reais p/ calibrar VIBRA_BANDEIRAS
-    top_band = df["bandeira"].astype(str).str.upper().value_counts().head(12)
+    top_band = df["bandeira"].str.upper().value_counts().head(12)
     print("    bandeiras mais frequentes (calibre os rótulos se preciso):")
     for b, c in top_band.items():
         print(f"      {c:>6,}  {b}")
@@ -139,7 +214,7 @@ def camada_presenca(lake: ANPDataLake) -> pd.DataFrame:
 
     out = (
         df.groupby(["uf", "municipio"], observed=True)
-        .agg(postos_total=("cnpj", "size"),
+        .agg(postos_total=("bandeira", "size"),
              postos_vibra=("_vibra", "sum"),
              postos_branca=("_branca", "sum"))
         .reset_index()
